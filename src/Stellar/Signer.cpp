@@ -8,6 +8,7 @@
 #include "../Hash.h"
 #include "../PrivateKey.h"
 #include "../proto/Stellar.pb.h"
+#include <stdexcept>
 
 #include <TrustWalletCore/TWStellarMemoType.h>
 
@@ -228,6 +229,9 @@ void Signer::encodeAsset(const Proto::Asset& asset, Data& data) {
     uint32_t assetType = 0; // native
     std::string alphaUse;
     if (asset.issuer().length() > 0 && Address::isValid(asset.issuer()) && asset.alphanum4().length() > 0) {
+        if (asset.alphanum4().length() > 4) {
+            throw std::invalid_argument("alphanum4 asset code must be 4 characters or fewer");
+        }
         assetType = 1; // alphanum4
         alphaUse = asset.alphanum4();
     }
