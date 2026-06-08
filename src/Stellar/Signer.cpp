@@ -69,6 +69,10 @@ Result<Data, Common::Proto::SigningError> Signer::encode(const Proto::SigningInp
         return Result<Data, Common::Proto::SigningError>::failure(Common::Proto::Error_invalid_memo);
     }
 
+    if (input.fee() < 0) {
+        return Result<Data, Common::Proto::SigningError>::failure(Common::Proto::Error_invalid_params);
+    }
+
     auto data = Data();
 
     encodeAddress(Address(input.account()), data);
