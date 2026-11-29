@@ -141,6 +141,7 @@ CoinEntry* coinDispatcher(TWCoinType coinType) {
     const auto blockchain = TW::blockchain(coinType);
     switch (blockchain) {
         // #coin-list#
+        case TWBlockchainBitcoinBlake2b:
         case TWBlockchainBitcoin: entry = &bitcoinDP; break;
         case TWBlockchainBitcoinDiamond: entry = &bcdDP; break;
         case TWBlockchainEthereum: entry = &ethereumDP; break;

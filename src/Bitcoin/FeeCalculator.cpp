@@ -61,6 +61,7 @@ const FeeCalculator& getFeeCalculator(TWCoinType coinType, bool disableFilter, b
         return decredFeeCalculator;
 
     case TWCoinTypeBitcoin:
+    case TWCoinTypeBitcoinBlake2b:
     case TWCoinTypeBitcoinGold:
     case TWCoinTypeDigiByte:
     case TWCoinTypeLitecoin:

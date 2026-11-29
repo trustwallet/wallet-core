@@ -15,6 +15,50 @@
 
 namespace TW::Bitcoin {
 
+Data Transaction::unifiedSighashPrefix(const UTXOs& spent) const {
+    if (spent.size() != inputs.size() || spent.empty() || outputs.empty()) {
+        throw std::invalid_argument("Unified signatures require all spent outputs");
+    }
+
+    Data prevouts, amounts, scripts, sequences, serializedOutputs;
+    for (size_t i = 0; i < inputs.size(); ++i) {
+        const auto& outpoint = inputs[i].previousOutput;
+        const auto& utxo = spent[i];
+        if (utxo.outPoint.hash != outpoint.hash || utxo.outPoint.index != outpoint.index ||
+            utxo.amount < 0 || utxo.script.bytes.empty()) {
+            throw std::invalid_argument("Missing or mismatched spent output");
+        }
+        outpoint.encode(prevouts);
+        encode64LE(utxo.amount, amounts);
+        utxo.script.encode(scripts);
+        encode32LE(inputs[i].sequence, sequences);
+    }
+    for (const auto& output : outputs) {
+        output.encode(serializedOutputs);
+    }
+
+    const auto tag = Hash::sha256(data("UnifiedSighash"));
+    Data prefix = tag;
+    append(prefix, tag);
+    prefix.push_back(0); // epoch
+    prefix.push_back(static_cast<byte>(hashTypeForCoin(TWCoinTypeBitcoinBlake2b)));
+    encode32LE(_version, prefix);
+    encode32LE(lockTime, prefix);
+    prefix.push_back(0); // reserved high byte of locktime
+    for (const auto* field : {&prevouts, &amounts, &scripts, &sequences, &serializedOutputs}) {
+        append(prefix, Hash::sha256(*field));
+    }
+    return prefix;
+}
+
+Data Transaction::unifiedSighash(const Data& prefix, const Script& scriptCode, size_t index, SignatureVersion version) {
+    Data message = prefix;
+    message.push_back(version == WITNESS_V0 ? 1 : 0);
+    encode32LE(static_cast<uint32_t>(index), message);
+    scriptCode.encode(message);
+    return Hash::sha256(message);
+}
+
 Data Transaction::getPreImage(const Script& scriptCode, size_t index,
                               enum TWBitcoinSigHashType hashType, uint64_t amount) const {
     assert(index < inputs.size());

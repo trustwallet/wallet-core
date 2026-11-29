@@ -93,6 +93,10 @@ public:
     Data getSignatureHash(const Script& scriptCode, size_t index, enum TWBitcoinSigHashType hashType,
                           uint64_t amount, enum SignatureVersion version) const;
 
+    // Shared portion of the XBT ALL | UNIFIED message for legacy and witness-v0 inputs.
+    Data unifiedSighashPrefix(const UTXOs& spent) const;
+    static Data unifiedSighash(const Data& prefix, const Script& scriptCode, size_t index, SignatureVersion version);
+
     void serializeInput(size_t subindex, const Script&, size_t index, enum TWBitcoinSigHashType hashType, Data& data) const;
 
     /// Converts to Protobuf model

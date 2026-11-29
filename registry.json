@@ -54,6 +54,40 @@
     }
   },
   {
+    "id": "bitcoinblake2b",
+    "name": "Bitcoin Blake2b",
+    "coinId": 961640,
+    "symbol": "XBT",
+    "decimals": 8,
+    "blockchain": "BitcoinBlake2b",
+    "derivation": [
+      {
+        "path": "m/84'/0'/0'/0/0",
+        "xpub": "zpub",
+        "xprv": "zprv"
+      }
+    ],
+    "curve": "secp256k1",
+    "publicKeyType": "secp256k1",
+    "p2pkhPrefix": 0,
+    "p2shPrefix": 5,
+    "hrp": "bc",
+    "publicKeyHasher": "sha256ripemd",
+    "base58Hasher": "sha256d",
+    "explorer": {
+      "url": "https://mempool.guide",
+      "txPath": "/tx/",
+      "accountPath": "/address/"
+    },
+    "info": {
+      "url": "https://bitcoin-blake2b.org",
+      "source": "https://github.com/bitcoinknots/bitcoin",
+      "rpc": "",
+      "documentation": "https://mempool.guide/docs/api"
+    },
+    "slip44": 0
+  },
+  {
     "id": "litecoin",
     "name": "Litecoin",
     "coinId": 2,

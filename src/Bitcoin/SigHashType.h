@@ -20,6 +20,8 @@ inline enum TWBitcoinSigHashType hashTypeForCoin(enum TWCoinType coinType) {
         case TWCoinTypeBitcoinCash:
         case TWCoinTypeECash:
             return (TWBitcoinSigHashType)((uint32_t)TWBitcoinSigHashTypeAll | (uint32_t)TWBitcoinSigHashTypeFork);
+        case TWCoinTypeBitcoinBlake2b:
+            return static_cast<TWBitcoinSigHashType>(0x21); // ALL | UNIFIED
         case TWCoinTypeBitcoinGold:
             return (TWBitcoinSigHashType)((uint32_t)TWBitcoinSigHashTypeAll | (uint32_t)TWBitcoinSigHashTypeForkBTG);
         default:
