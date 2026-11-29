@@ -145,6 +145,7 @@ TEST(Coin, DeriveAddress) {
         case TWCoinTypeTBinance:
             EXPECT_EQ(address, "tbnb1hkfq3zahaqkkzx5mjnamwjsfpq2jk7z042ftd7");
             break;
+        case TWCoinTypeBitcoinBlake2b:
         case TWCoinTypeBitcoin:
             EXPECT_EQ(address, "bc1qhkfq3zahaqkkzx5mjnamwjsfpq2jk7z00ppggv");
             break;

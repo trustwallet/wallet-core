@@ -28,6 +28,19 @@ Result<Transaction, Common::Proto::SigningError> SignatureBuilder<Transaction>::
         return Result<Transaction, Common::Proto::SigningError>::failure(Common::Proto::Error_missing_input_utxos);
     }
 
+    if constexpr (std::is_same_v<Transaction, Bitcoin::Transaction>) {
+        if (input.coinType == TWCoinTypeBitcoinBlake2b) {
+            if (input.hashType != hashTypeForCoin(input.coinType)) {
+                return Result<Transaction, Common::Proto::SigningError>::failure(Common::Proto::Error_invalid_params);
+            }
+            try {
+                unifiedPrefix = _transaction.unifiedSighashPrefix(plan.utxos);
+            } catch (const std::invalid_argument&) {
+                return Result<Transaction, Common::Proto::SigningError>::failure(Common::Proto::Error_invalid_params);
+            }
+        }
+    }
+
     transactionToSign = _transaction;
     transactionToSign.inputs.clear();
     std::copy(std::begin(_transaction.inputs), std::end(_transaction.inputs),
@@ -242,8 +255,10 @@ Data SignatureBuilder<Transaction>::createSignature(
         return Data(72);
     }
 
-    const Data sighash = transaction.getSignatureHash(script, index, input.hashType, amount,
-                                                      static_cast<SignatureVersion>(version));
+    const auto sigVersion = static_cast<SignatureVersion>(version);
+    const Data sighash = unifiedPrefix.empty()
+        ? transaction.getSignatureHash(script, index, input.hashType, amount, sigVersion)
+        : Bitcoin::Transaction::unifiedSighash(unifiedPrefix, script, index, sigVersion);
 
     if (signingMode == SigningMode_HashOnly) {
         // Don't sign, only store hash-to-be-signed + pubkeyhash.  Return placeholder.

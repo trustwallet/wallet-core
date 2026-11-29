@@ -20,6 +20,8 @@ enums:
     value: 714
   - name: bitcoin
     value: 0
+  - name: bitcoinBlake2b
+    value: 961640
   - name: bitcoinCash
     value: 145
   - name: bitcoinGold

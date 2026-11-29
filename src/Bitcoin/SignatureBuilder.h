@@ -46,6 +46,8 @@ private:
     /// Transaction being signed, with list of signed inputs
     Transaction transactionToSign;
 
+    Data unifiedPrefix;
+
     SigningMode signingMode = SigningMode_Normal;
 
     /// For SigningMode_HashOnly, collect hashes (plus corresponding publickey hashes) here

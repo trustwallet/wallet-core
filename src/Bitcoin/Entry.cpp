@@ -9,6 +9,7 @@
 #include "ExchangeAddress.h"
 #include "SegwitAddress.h"
 #include "Signer.h"
+#include "SigHashType.h"
 
 namespace TW::Bitcoin {
 
@@ -27,6 +28,7 @@ bool Entry::validateAddress(TWCoinType coin, const std::string& address, const P
     case TWCoinTypeMonacoin:
     case TWCoinTypeQtum:
     case TWCoinTypeViacoin:
+    case TWCoinTypeBitcoinBlake2b:
     case TWCoinTypeBitcoinGold:
     case TWCoinTypeSyscoin:
     case TWCoinTypeStratis:
@@ -77,6 +79,7 @@ std::string Entry::deriveAddress(TWCoinType coin, const PublicKey& publicKey, TW
     case TWCoinTypeLitecoin:
     case TWCoinTypeDigiByte:
     case TWCoinTypeViacoin:
+    case TWCoinTypeBitcoinBlake2b:
     case TWCoinTypeBitcoinGold:
     case TWCoinTypeSyscoin:
     case TWCoinTypeStratis:
@@ -160,21 +163,63 @@ Data Entry::addressToData(TWCoinType coin, const std::string& address) const {
     }
 }
 
-void Entry::sign([[maybe_unused]] TWCoinType coin, const Data& dataIn, Data& dataOut) const {
+// Bind the network to the public API selection, including when coin_type is omitted.
+template <typename Output, typename Operation>
+static Data xbtRequest(TWCoinType coin, const Data& bytes, Operation operation) {
+    Proto::SigningInput input;
+    Output output;
+    if (!input.ParseFromArray(bytes.data(), static_cast<int>(bytes.size()))) {
+        output.set_error(Common::Proto::Error_input_parse);
+    } else {
+        const auto hashType = hashTypeForCoin(coin);
+        if ((input.coin_type() != 0 && input.coin_type() != coin) || input.has_signing_v2() ||
+            (input.hash_type() != 0 && input.hash_type() != hashType)) {
+            output.set_error(Common::Proto::Error_invalid_params);
+        } else {
+            input.set_coin_type(coin);
+            input.set_hash_type(hashType);
+            try {
+                output = operation(input);
+            } catch (const std::exception&) {
+                output.set_error(Common::Proto::Error_invalid_params);
+            }
+        }
+    }
+    return data(output.SerializeAsString());
+}
+
+void Entry::sign(TWCoinType coin, const Data& dataIn, Data& dataOut) const {
+    if (coin == TWCoinTypeBitcoinBlake2b) {
+        dataOut = xbtRequest<Proto::SigningOutput>(coin, dataIn, [](const auto& input) { return Signer::sign(input); });
+        return;
+    }
     signTemplate<Signer, Proto::SigningInput, Proto::SigningOutput>(dataIn, dataOut);
 }
 
-void Entry::plan([[maybe_unused]] TWCoinType coin, const Data& dataIn, Data& dataOut) const {
+void Entry::plan(TWCoinType coin, const Data& dataIn, Data& dataOut) const {
+    if (coin == TWCoinTypeBitcoinBlake2b) {
+        dataOut = xbtRequest<Proto::TransactionPlan>(coin, dataIn, Signer::plan);
+        return;
+    }
     planTemplate<Signer, Proto::SigningInput, Proto::TransactionPlan>(dataIn, dataOut);
 }
 
-Data Entry::preImageHashes([[maybe_unused]] TWCoinType coin, const Data& txInputData) const {
+Data Entry::preImageHashes(TWCoinType coin, const Data& txInputData) const {
+    if (coin == TWCoinTypeBitcoinBlake2b) {
+        return xbtRequest<Proto::PreSigningOutput>(coin, txInputData, Signer::preImageHashes);
+    }
     return txCompilerTemplate<Proto::SigningInput, Proto::PreSigningOutput>(
         txInputData, [](auto&& input, auto&& output) { output = Signer::preImageHashes(input); });
 }
 
-void Entry::compile([[maybe_unused]] TWCoinType coin, const Data& txInputData, const std::vector<Data>& signatures,
+void Entry::compile(TWCoinType coin, const Data& txInputData, const std::vector<Data>& signatures,
                     const std::vector<PublicKey>& publicKeys, Data& dataOut) const {
+    if (coin == TWCoinTypeBitcoinBlake2b) {
+        dataOut = xbtRequest<Proto::SigningOutput>(coin, txInputData, [&](const auto& input) {
+            return Signer::compile(input, signatures, publicKeys);
+        });
+        return;
+    }
     auto txCompilerFunctor = [&signatures, &publicKeys](auto&& input, auto&& output) noexcept {
         output = Signer::compile(input, signatures, publicKeys);
     };
