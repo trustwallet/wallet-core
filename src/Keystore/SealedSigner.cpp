@@ -50,6 +50,20 @@ static Result guarded(const Body& body) {
     }
 }
 
+// Wipes `data` when the scope ends, on success and when an exception unwinds through it.
+struct WipeOnExit {
+    Data& data;
+    ~WipeOnExit() { wipe(data); }
+};
+
+// Decrypts a private-key stored key into `key`. The decrypted bytes are wiped whether or not they
+// form a valid key.
+static void loadPrivateKey(const StoredKey& storedKey, TWCoinType coin, const Data& password, std::optional<PrivateKey>& key) {
+    Data secret = storedKey.payload.decrypt(password);
+    const WipeOnExit wipeSecret{secret};
+    key.emplace(secret, TWCoinTypeCurve(coin));
+}
+
 // Decrypts the stored key with `password` and runs `use` on the plaintext key material. Maps
 // decryption failures to their errors: MAC mismatch → wrong password; unsupported KDF / cipher →
 // unsupported key format; anything else wrong with the payload (corrupt cipher data, a decrypted
@@ -57,14 +71,7 @@ static Result guarded(const Body& body) {
 static Result decryptKey(const StoredKey& storedKey, TWCoinType coin, const Account& account, const Data& password, std::optional<PrivateKey>& key) {
     try {
         if (storedKey.type == StoredKeyType::privateKey) {
-            Data secret = storedKey.payload.decrypt(password);
-            try {
-                key.emplace(secret, TWCoinTypeCurve(coin));
-            } catch (...) {
-                wipe(secret);
-                throw;
-            }
-            wipe(secret);
+            loadPrivateKey(storedKey, coin, password, key);
         } else {
             const auto wallet = storedKey.wallet(password);
             key.emplace(wallet.getKey(coin, account.derivationPath));
@@ -79,9 +86,9 @@ static Result decryptKey(const StoredKey& storedKey, TWCoinType coin, const Acco
         default:
             return Result::failure(TWStoredKeySignErrorDecryptionFailed, "keystore payload is invalid");
         }
-    } catch (const std::exception&) {
+    } catch (const std::invalid_argument&) {
         // The MAC check passed (or the payload never got that far) but the plaintext is not a valid
-        // mnemonic or private key.
+        // mnemonic or private key. Anything else (e.g. a scrypt resource failure) is `internal`.
         return Result::failure(TWStoredKeySignErrorDecryptionFailed, "keystore payload is invalid");
     }
     return Result::success({});
@@ -267,40 +274,44 @@ static Result signSolana(const StoredKey& storedKey, TWCoinType coin, const std:
     return output;
 }
 
+// Coins supported by the sealed path so far. Each must have a per-coin byte-identical test
+// proving flag-ON output == flag-OFF output before it is added here.
+//
+// The PrivateKey and HDWallet destructors zero their own buffers; the serialized input and the
+// proto's copy of the key are wiped by the per-family signers above.
+// (Copies made inside the per-coin signer itself are a later hardening step.)
+static Result signTransaction(const StoredKey& storedKey, TWCoinType coin, const std::string& address, const Data& password, const Data& signingInput) {
+    if (TWCoinTypeBlockchain(coin) == TWBlockchainEthereum) {
+        return signEthereum(storedKey, coin, address, password, signingInput);
+    }
+    switch (coin) {
+    case TWCoinTypeBitcoin:
+    case TWCoinTypeLitecoin:
+    case TWCoinTypeDogecoin:
+    case TWCoinTypeBitcoinCash:
+    case TWCoinTypeDash:
+    case TWCoinTypeViacoin:
+    case TWCoinTypeDigiByte:
+    case TWCoinTypeRavencoin:
+    case TWCoinTypeFiro:
+    case TWCoinTypeQtum:
+    case TWCoinTypeZcash:
+    case TWCoinTypeZelcash:
+    case TWCoinTypeGroestlcoin:
+    case TWCoinTypeDecred:
+        return signUtxo(storedKey, coin, address, password, signingInput);
+    case TWCoinTypeTron:
+        return signTron(storedKey, coin, address, password, signingInput);
+    case TWCoinTypeSolana:
+        return signSolana(storedKey, coin, address, password, signingInput);
+    default:
+        return Result::failure(TWStoredKeySignErrorUnsupportedCoin, "coin is not supported by sealed signing");
+    }
+}
+
 Result sealedSign(const StoredKey& storedKey, TWCoinType coin, const std::string& address, const Data& password, const Data& signingInput) {
-    // Coins supported by the sealed path so far. Each must have a per-coin byte-identical test
-    // proving flag-ON output == flag-OFF output before it is added here.
-    //
-    // The PrivateKey and HDWallet destructors zero their own buffers; the serialized input and the
-    // proto's copy of the key are wiped by the per-family signers above.
-    // (Copies made inside the per-coin signer itself are a later hardening step.)
-    return guarded([&storedKey, coin, &address, &password, &signingInput]() -> Result {
-        if (TWCoinTypeBlockchain(coin) == TWBlockchainEthereum) {
-            return signEthereum(storedKey, coin, address, password, signingInput);
-        }
-        switch (coin) {
-        case TWCoinTypeBitcoin:
-        case TWCoinTypeLitecoin:
-        case TWCoinTypeDogecoin:
-        case TWCoinTypeBitcoinCash:
-        case TWCoinTypeDash:
-        case TWCoinTypeViacoin:
-        case TWCoinTypeDigiByte:
-        case TWCoinTypeRavencoin:
-        case TWCoinTypeFiro:
-        case TWCoinTypeQtum:
-        case TWCoinTypeZcash:
-        case TWCoinTypeZelcash:
-        case TWCoinTypeGroestlcoin:
-        case TWCoinTypeDecred:
-            return signUtxo(storedKey, coin, address, password, signingInput);
-        case TWCoinTypeTron:
-            return signTron(storedKey, coin, address, password, signingInput);
-        case TWCoinTypeSolana:
-            return signSolana(storedKey, coin, address, password, signingInput);
-        default:
-            return Result::failure(TWStoredKeySignErrorUnsupportedCoin, "coin is not supported by sealed signing");
-        }
+    return guarded([&storedKey, coin, &address, &password, &signingInput] {
+        return signTransaction(storedKey, coin, address, password, signingInput);
     });
 }
 
@@ -342,15 +353,22 @@ static Result signSecp256k1Digest(const StoredKey& storedKey, TWCoinType coin, c
     return Result::success(std::move(signature));
 }
 
+// `header` + the message length in decimal + `message`: the signed-message preimage Ethereum
+// (EIP-191) and Tron use.
+static Data lengthPrefixed(const std::string& header, const Data& message) {
+    Data prefixed = data(header);
+    append(prefixed, data(std::to_string(message.size())));
+    append(prefixed, message);
+    return prefixed;
+}
+
 Result sealedSignEthereumPersonalMessage(const StoredKey& storedKey, TWCoinType coin, const std::string& address, const Data& password, const Data& message) {
     return guarded([&storedKey, coin, &address, &password, &message]() -> Result {
         if (!isEvm(coin)) {
             return unsupportedCoin();
         }
-        const std::string prefix = "\x19" "Ethereum Signed Message:\n" + std::to_string(message.size());
-        Data prefixed(prefix.begin(), prefix.end());
-        append(prefixed, message);
-        return signSecp256k1Digest(storedKey, coin, address, password, Hash::keccak256(prefixed));
+        return signSecp256k1Digest(storedKey, coin, address, password,
+                                   Hash::keccak256(lengthPrefixed("\x19" "Ethereum Signed Message:\n", message)));
     });
 }
 
@@ -373,21 +391,20 @@ Result sealedSignEthereumTypedData(const StoredKey& storedKey, TWCoinType coin, 
 }
 
 Result sealedSignBizUserOpHash(const StoredKey& storedKey, TWCoinType coin, const std::string& address, const Data& password,
-                               const Data& chainId, const std::string& codeAddress, const std::string& codeName, const std::string& codeVersion,
-                               const std::string& typeHash, const std::string& domainSeparatorHash, const std::string& userOpHash) {
-    return guarded([&storedKey, coin, &address, &password, &chainId, &codeAddress, &codeName, &codeVersion, &typeHash, &domainSeparatorHash, &userOpHash]() -> Result {
+                               const BizUserOpHashInput& input) {
+    return guarded([&storedKey, coin, &address, &password, &input]() -> Result {
         if (!isEvm(coin)) {
             return unsupportedCoin();
         }
         // The signed Biz hash always names the signing account itself as `sender`.
-        const Rust::TWDataWrapper chainIdRust = chainId;
-        const Rust::TWStringWrapper codeAddressRust = codeAddress;
-        const Rust::TWStringWrapper codeNameRust = codeName;
-        const Rust::TWStringWrapper codeVersionRust = codeVersion;
-        const Rust::TWStringWrapper typeHashRust = typeHash;
-        const Rust::TWStringWrapper domainSeparatorHashRust = domainSeparatorHash;
+        const Rust::TWDataWrapper chainIdRust = input.chainId;
+        const Rust::TWStringWrapper codeAddressRust = input.codeAddress;
+        const Rust::TWStringWrapper codeNameRust = input.codeName;
+        const Rust::TWStringWrapper codeVersionRust = input.codeVersion;
+        const Rust::TWStringWrapper typeHashRust = input.typeHash;
+        const Rust::TWStringWrapper domainSeparatorHashRust = input.domainSeparatorHash;
         const Rust::TWStringWrapper senderRust = address;
-        const Rust::TWStringWrapper userOpHashRust = userOpHash;
+        const Rust::TWStringWrapper userOpHashRust = input.userOpHash;
         const Rust::TWDataWrapper encoded = Rust::tw_biz_get_encoded_hash(chainIdRust.get(), codeAddressRust.get(), codeNameRust.get(), codeVersionRust.get(),
                                                                           typeHashRust.get(), domainSeparatorHashRust.get(), senderRust.get(), userOpHashRust.get());
         if (!encoded.ptr) {
@@ -406,36 +423,45 @@ static std::string compactHex(const Data& bigEndian) {
     return hexEncoded(Data(first, bigEndian.end()));
 }
 
+// The signed authorization as the same JSON as `TWEip7702SignAuthorization` (Rust
+// `SignedAuthorization`, field order preserved). `signature` is r || s || v with v = 27/28.
+static Data eip7702AuthorizationJson(const Data& chainId, const std::string& contractAddress, const Data& nonce, const Data& signature) {
+    const auto yParity = static_cast<byte>(signature[64] - 27);
+    const std::string json = "{\"chainId\":\"" + compactHex(chainId) +
+                             "\",\"address\":\"" + Ethereum::Address(contractAddress).string() +
+                             "\",\"nonce\":\"" + compactHex(nonce) +
+                             "\",\"yParity\":\"" + hexEncoded(Data{yParity}) +
+                             "\",\"r\":\"" + compactHex(Data(signature.begin(), signature.begin() + 32)) +
+                             "\",\"s\":\"" + compactHex(Data(signature.begin() + 32, signature.begin() + 64)) + "\"}";
+    return {json.begin(), json.end()};
+}
+
+static Result signEip7702Authorization(const StoredKey& storedKey, TWCoinType coin, const std::string& address, const Data& password,
+                                       const Data& chainId, const std::string& contractAddress, const Data& nonce) {
+    if (!isEvm(coin)) {
+        return unsupportedCoin();
+    }
+    if (!Ethereum::Address::isValid(contractAddress)) {
+        return invalidInput("contract address is not valid");
+    }
+    const Rust::TWDataWrapper chainIdRust = chainId;
+    const Rust::TWStringWrapper contractAddressRust = contractAddress;
+    const Rust::TWDataWrapper nonceRust = nonce;
+    const Rust::TWDataWrapper hash = Rust::tw_eip7702_get_authorization_hash(chainIdRust.get(), contractAddressRust.get(), nonceRust.get());
+    if (!hash.ptr) {
+        return invalidInput("authorization hash could not be computed from the input");
+    }
+    auto signedDigest = signSecp256k1Digest(storedKey, coin, address, password, hash.toDataOrDefault());
+    if (!signedDigest.ok()) {
+        return signedDigest;
+    }
+    return Result::success(eip7702AuthorizationJson(chainId, contractAddress, nonce, signedDigest.data));
+}
+
 Result sealedSignEip7702Authorization(const StoredKey& storedKey, TWCoinType coin, const std::string& address, const Data& password,
                                       const Data& chainId, const std::string& contractAddress, const Data& nonce) {
-    return guarded([&storedKey, coin, &address, &password, &chainId, &contractAddress, &nonce]() -> Result {
-        if (!isEvm(coin)) {
-            return unsupportedCoin();
-        }
-        if (!Ethereum::Address::isValid(contractAddress)) {
-            return invalidInput("contract address is not valid");
-        }
-        const Rust::TWDataWrapper chainIdRust = chainId;
-        const Rust::TWStringWrapper contractAddressRust = contractAddress;
-        const Rust::TWDataWrapper nonceRust = nonce;
-        const Rust::TWDataWrapper hash = Rust::tw_eip7702_get_authorization_hash(chainIdRust.get(), contractAddressRust.get(), nonceRust.get());
-        if (!hash.ptr) {
-            return invalidInput("authorization hash could not be computed from the input");
-        }
-        auto signedDigest = signSecp256k1Digest(storedKey, coin, address, password, hash.toDataOrDefault());
-        if (!signedDigest.ok()) {
-            return signedDigest;
-        }
-        const auto& signature = signedDigest.data;
-        const auto yParity = static_cast<byte>(signature[64] - 27);
-        // Same JSON as `TWEip7702SignAuthorization` (Rust `SignedAuthorization`, field order preserved).
-        const std::string json = "{\"chainId\":\"" + compactHex(chainId) +
-                                 "\",\"address\":\"" + Ethereum::Address(contractAddress).string() +
-                                 "\",\"nonce\":\"" + compactHex(nonce) +
-                                 "\",\"yParity\":\"" + hexEncoded(Data{yParity}) +
-                                 "\",\"r\":\"" + compactHex(Data(signature.begin(), signature.begin() + 32)) +
-                                 "\",\"s\":\"" + compactHex(Data(signature.begin() + 32, signature.begin() + 64)) + "\"}";
-        return Result::success(Data(json.begin(), json.end()));
+    return guarded([&storedKey, coin, &address, &password, &chainId, &contractAddress, &nonce] {
+        return signEip7702Authorization(storedKey, coin, address, password, chainId, contractAddress, nonce);
     });
 }
 
@@ -450,10 +476,8 @@ Result sealedSignTronMessage(const StoredKey& storedKey, TWCoinType coin, const 
         if (coin != TWCoinTypeTron) {
             return unsupportedCoin();
         }
-        const std::string prefix = "\x19" "TRON Signed Message:\n" + std::to_string(message.size());
-        Data prefixed(prefix.begin(), prefix.end());
-        append(prefixed, message);
-        return signSecp256k1Digest(storedKey, coin, address, password, Hash::keccak256(prefixed));
+        return signSecp256k1Digest(storedKey, coin, address, password,
+                                   Hash::keccak256(lengthPrefixed("\x19" "TRON Signed Message:\n", message)));
     });
 }
 

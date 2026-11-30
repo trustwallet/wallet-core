@@ -11,6 +11,7 @@
 #include <TrustWalletCore/TWStoredKeySignError.h>
 
 #include <string>
+#include <utility>
 
 namespace TW::Keystore {
 
@@ -72,11 +73,22 @@ SealedSignResult sealedSignEthereumPersonalMessage(const StoredKey& storedKey, T
 /// EIP-712 signature over the typed data in `typedDataJson`.
 SealedSignResult sealedSignEthereumTypedData(const StoredKey& storedKey, TWCoinType coin, const std::string& address, const Data& password, const std::string& typedDataJson);
 
+/// The `Biz.getEncodedHash(...)` fields other than `sender`, which sealed signing fixes to the signing
+/// account.
+struct BizUserOpHashInput {
+    Data chainId;
+    std::string codeAddress;
+    std::string codeName;
+    std::string codeVersion;
+    std::string typeHash;
+    std::string domainSeparatorHash;
+    std::string userOpHash;
+};
+
 /// Biz smart-account signature: signs `Biz.getEncodedHash(...)` with `sender` fixed to `address`, so
 /// the result can only authorize operations of the signing account itself.
 SealedSignResult sealedSignBizUserOpHash(const StoredKey& storedKey, TWCoinType coin, const std::string& address, const Data& password,
-                                         const Data& chainId, const std::string& codeAddress, const std::string& codeName, const std::string& codeVersion,
-                                         const std::string& typeHash, const std::string& domainSeparatorHash, const std::string& userOpHash);
+                                         const BizUserOpHashInput& input);
 
 /// EIP-7702 authorization delegating the account to `contractAddress`; `data` is the signed
 /// authorization JSON as UTF-8 (same JSON as `TWEip7702SignAuthorization`).
@@ -105,5 +117,7 @@ bool isSolanaTransactionMessage(const Data& message);
 
 /// Wrapper for C interface.
 struct TWStoredKeySignResult {
+    explicit TWStoredKeySignResult(TW::Keystore::SealedSignResult result) : impl(std::move(result)) {}
+
     TW::Keystore::SealedSignResult impl;
 };
