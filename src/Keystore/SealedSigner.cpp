@@ -50,10 +50,17 @@ static Result guarded(const Body& body) {
     }
 }
 
-// Wipes `data` when the scope ends, on success and when an exception unwinds through it.
-struct WipeOnExit {
-    Data& data;
+// Wipes `data` when the scope ends, on success and when an exception unwinds through it. Neither
+// copyable nor movable: a copy would wipe the same buffer twice, or wipe it while still in use.
+class WipeOnExit {
+public:
+    explicit WipeOnExit(Data& data) : data(data) {}
+    WipeOnExit(const WipeOnExit&) = delete;
+    WipeOnExit& operator=(const WipeOnExit&) = delete;
     ~WipeOnExit() { wipe(data); }
+
+private:
+    Data& data;
 };
 
 // Decrypts a private-key stored key into `key`. The decrypted bytes are wiped whether or not they
