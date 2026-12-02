@@ -6,8 +6,7 @@
 #include "TWBase.h"
 #include "TWCoinType.h"
 #include "TWData.h"
-#include "TWStoredKey.h"
-#include "TWStoredKeyResultData.h"
+#include "TWPrivateKey.h"
 #include "TWString.h"
 
 TW_EXTERN_C_BEGIN
@@ -43,24 +42,20 @@ extern bool TWAnySignerSupportsJSON(enum TWCoinType coin);
 /// \return The serialized data of a `TransactionPlan` proto object.
 extern TWData *_Nonnull TWAnySignerPlan(TWData *_Nonnull input, enum TWCoinType coin);
 
-/// Signs a transaction specified by the signing input and coin type with the key of a StoredKey
-/// account. The key is decrypted, used and wiped inside the library and never returned.
+/// Signs a transaction specified by the signing input and coin type with `key`, so the caller never
+/// copies the key bytes into the signing input (e.g. a key from \TWHDWalletGetKey or
+/// \TWStoredKeyPrivateKey stays inside the library).
 ///
-/// The account is the one of `key` for `coin` whose address is `address`; its key is derived from
-/// the stored derivation path and must reproduce `address`. The signing input must not carry a
-/// private key of its own. Supported for the coins whose signer takes a key this way: every EVM coin,
-/// the Bitcoin family with a `Bitcoin.Proto.SigningInput` that has `signing_v2` set and names `coin`
-/// in `coin_type`, Tron and Solana.
+/// The signing input must not carry a private key of its own: `key` is the only key that signs.
+/// Supported for every EVM coin, the Bitcoin family with a `Bitcoin.Proto.SigningInput` that has
+/// `signing_v2` set and names `coin` in `coin_type`, Tron and Solana.
 ///
 /// \param input The serialized data of a signing input that carries no private key.
 /// \param coin The given coin type to sign the transaction for.
-/// \param key Non-null pointer to a stored key.
-/// \param address Non-null string, address of the stored account to sign with, exactly as stored.
-/// \param password Non-null block of data, password of the stored key.
-/// \note Returned object needs to be deleted with \TWStoredKeyResultDataDelete
-/// \return Result whose error says why signing failed (see \TWStoredKeyError), and whose data is the
-///         serialized `SigningOutput` on success, exactly as \TWAnySignerSign returns it: an error the
-///         chain signer reports goes in its `error` field, so check it as for \TWAnySignerSign.
-extern struct TWStoredKeyResultData* _Nonnull TWAnySignerSignWithStoredKey(TWData* _Nonnull input, enum TWCoinType coin, const struct TWStoredKey* _Nonnull key, TWString* _Nonnull address, TWData* _Nonnull password);
+/// \param key Non-null pointer to the private key that signs the transaction.
+/// \return The serialized data of a `SigningOutput` proto object, exactly as \TWAnySignerSign returns
+///         it (an error the chain signer reports is in its `error` field), or null if the coin is not
+///         supported, the input does not parse or the input carries a private key.
+extern TWData *_Nullable TWAnySignerSignWithPrivateKey(TWData *_Nonnull input, enum TWCoinType coin, const struct TWPrivateKey *_Nonnull key);
 
 TW_EXTERN_C_END

@@ -5,7 +5,6 @@
 #include <TrustWalletCore/TWAnySigner.h>
 
 #include "Coin.h"
-#include "Keystore/StoredKeySigning.h"
 
 using namespace TW;
 
@@ -33,18 +32,15 @@ TWData* _Nonnull TWAnySignerPlan(TWData* _Nonnull data, enum TWCoinType coin) {
     return TWDataCreateWithBytes(dataOut.data(), dataOut.size());
 }
 
-struct TWStoredKeyResultData* _Nonnull TWAnySignerSignWithStoredKey(TWData* _Nonnull input, enum TWCoinType coin, const struct TWStoredKey* _Nonnull key, TWString* _Nonnull address, TWData* _Nonnull password) {
-    using TW::Keystore::StoredKeyResult;
+TWData* _Nullable TWAnySignerSignWithPrivateKey(TWData* _Nonnull input, enum TWCoinType coin, const struct TWPrivateKey* _Nonnull key) {
     if (!TW::supportsSigningWithPrivateKey(coin)) {
-        return TW::Keystore::newResult(StoredKeyResult::failure(TWStoredKeyErrorUnsupportedCoin, "coin does not support signing with a stored key"));
+        return nullptr;
     }
-    const Data& dataIn = *static_cast<const Data*>(input);
-    return TW::Keystore::withStoredKey(key, coin, TWStringUTF8Bytes(address), *static_cast<const TW::Data*>(password), [coin, &dataIn](const PrivateKey& privateKey) {
-        Data dataOut;
-        TW::anyCoinSignWithPrivateKey(coin, dataIn, privateKey, dataOut);
-        if (dataOut.empty()) {
-            return StoredKeyResult::failure(TWStoredKeyErrorInvalidInput, "signing input does not parse or carries a private key");
-        }
-        return StoredKeyResult::success(std::move(dataOut));
-    });
+    const Data& dataIn = *(reinterpret_cast<const Data*>(input));
+    Data dataOut;
+    TW::anyCoinSignWithPrivateKey(coin, dataIn, key->impl, dataOut);
+    if (dataOut.empty()) {
+        return nullptr;
+    }
+    return TWDataCreateWithBytes(dataOut.data(), dataOut.size());
 }

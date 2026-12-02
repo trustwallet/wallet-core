@@ -2,14 +2,16 @@
 //
 // Copyright © 2017 Trust Wallet.
 //
-// Signing a BitcoinV2 transaction with a StoredKey account (the key never leaves the library) through
-// the C interface: each result must be byte-identical to signing with the exported key.
+// Signing a BitcoinV2 transaction with a TWPrivateKey handle (the caller never copies the key bytes)
+// through the C interface: each result must be byte-identical to signing with the key bytes.
 
 #include "HexCoding.h"
 #include "proto/Bitcoin.pb.h"
 #include "proto/BitcoinV2.pb.h"
 
-#include <TrustWalletCore/TWAccount.h>
+#include <TrustWalletCore/TWHDWallet.h>
+#include <TrustWalletCore/TWPrivateKey.h>
+#include <TrustWalletCore/TWPublicKey.h>
 
 #include "TestUtilities.h"
 #include <gtest/gtest.h>
@@ -25,21 +27,21 @@ struct ChainInfo {
     uint32_t sighash = 1; // SIGHASH_ALL; Bitcoin Cash uses ALL | FORKID (0x41)
 };
 
-// A StoredKey from the mnemonic with the default account of `coin`.
+// The default account of `coin` in a wallet from the mnemonic: the key as a handle (as the app keeps
+// it) and its bytes (for the reference signature only).
 struct MnemonicAccount {
-    std::shared_ptr<TWData> password = WRAPD(TWDataCreateWithBytes(reinterpret_cast<const uint8_t*>("password"), 8));
-    std::shared_ptr<TWStoredKey> key;
+    std::shared_ptr<TWPrivateKey> key;
     std::shared_ptr<TWString> address;
     Data publicKey;
     Data privateKey;
 
     explicit MnemonicAccount(TWCoinType coin) {
-        key = WRAP(TWStoredKey, TWStoredKeyImportHDWallet(STRING(gMnemonic).get(), STRING("name").get(), password.get(), coin));
-        const auto account = WRAP(TWAccount, TWStoredKeyAccountForCoin(key.get(), coin, nullptr));
-        address = WRAPS(TWAccountAddress(account.get()));
-        publicKey = parse_hex(TWStringUTF8Bytes(WRAPS(TWAccountPublicKey(account.get())).get()));
-        const auto exported = WRAP(TWPrivateKey, TWStoredKeyPrivateKey(key.get(), coin, password.get()));
-        privateKey = *reinterpret_cast<const Data*>(WRAPD(TWPrivateKeyData(exported.get())).get());
+        const auto wallet = WRAP(TWHDWallet, TWHDWalletCreateWithMnemonic(STRING(gMnemonic).get(), STRING("").get()));
+        key = WRAP(TWPrivateKey, TWHDWalletGetKeyForCoin(wallet.get(), coin));
+        address = WRAPS(TWHDWalletGetAddressForCoin(wallet.get(), coin));
+        const auto pub = WRAP(TWPublicKey, TWPrivateKeyGetPublicKeySecp256k1(key.get(), true));
+        publicKey = *reinterpret_cast<const Data*>(WRAPD(TWPublicKeyData(pub.get())).get());
+        privateKey = *reinterpret_cast<const Data*>(WRAPD(TWPrivateKeyData(key.get())).get());
     }
 };
 
@@ -98,10 +100,10 @@ TEST(TWSealedSignerBitcoin, SignTransaction) {
         auto input = transferInput(coin, account, chain);
 
         Proto::SigningOutput output;
-        TWStoredKeyError storedKeyError = TWStoredKeyErrorInternal;
-        ANY_SIGN_WITH_STORED_KEY(input, coin, account.key.get(), account.address.get(), account.password.get());
-        ASSERT_EQ(storedKeyError, TWStoredKeyErrorOk);
-        const auto withStoredKey = output.SerializeAsString();
+        bool refused = true;
+        ANY_SIGN_WITH_PRIVATE_KEY(input, coin, account.key.get());
+        ASSERT_FALSE(refused);
+        const auto withPrivateKey = output.SerializeAsString();
         // Decred puts the result in its own SigningOutput, at another field.
         if (coin != TWCoinTypeDecred) {
             EXPECT_EQ(output.signing_result_v2().error(), Common::Proto::OK) << output.signing_result_v2().error_message();
@@ -111,7 +113,7 @@ TEST(TWSealedSignerBitcoin, SignTransaction) {
         input.mutable_signing_v2()->add_private_keys(account.privateKey.data(), account.privateKey.size());
         output.Clear();
         ANY_SIGN(input, coin);
-        EXPECT_EQ(hex(withStoredKey), hex(output.SerializeAsString()));
+        EXPECT_EQ(hex(withPrivateKey), hex(output.SerializeAsString()));
     }
 }
 
@@ -132,9 +134,9 @@ TEST(TWSealedSignerBitcoin, SignTransactionRefusesInvalidInput) {
 
     for (const auto& input : {withKey, withV2Key, withoutV2, otherCoin}) {
         Proto::SigningOutput output;
-        TWStoredKeyError storedKeyError = TWStoredKeyErrorOk;
-        ANY_SIGN_WITH_STORED_KEY(input, TWCoinTypeBitcoin, account.key.get(), account.address.get(), account.password.get());
-        EXPECT_EQ(storedKeyError, TWStoredKeyErrorInvalidInput);
+        bool refused = false;
+        ANY_SIGN_WITH_PRIVATE_KEY(input, TWCoinTypeBitcoin, account.key.get());
+        EXPECT_TRUE(refused);
     }
 }
 
