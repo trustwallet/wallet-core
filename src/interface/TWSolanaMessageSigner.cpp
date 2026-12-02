@@ -14,7 +14,7 @@ struct TWStoredKeyResultData* _Nonnull TWSolanaMessageSignerSignMessageWithStore
     }
     const auto& bytes = *reinterpret_cast<const TW::Data*>(message);
     if (TW::Solana::isTransactionMessage(bytes)) {
-        return TW::Keystore::newResult(StoredKeyResult::failure(TWStoredKeyErrorTransactionBytesRefused, "message is a Solana transaction message"));
+        return TW::Keystore::newResult(StoredKeyResult::failure(TWStoredKeyErrorInvalidInput, "message is a Solana transaction message"));
     }
     return TW::Keystore::withStoredKey(key, coin, address, password, [&bytes](const TW::PrivateKey& privateKey) {
         auto signature = privateKey.sign(bytes, TWCurveED25519);

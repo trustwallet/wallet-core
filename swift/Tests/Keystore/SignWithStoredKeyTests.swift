@@ -235,7 +235,7 @@ class SignWithStoredKeyTests: XCTestCase {
         let output: SolanaSigningOutput = AnySigner.sign(input: input, coin: .solana)
         let transactionMessage = Base58.decodeNoCheck(string: output.unsignedTx)!
 
-        assertFails(SolanaMessageSigner.signMessageWithStoredKey(key: key, coin: .solana, address: address, password: password, message: transactionMessage), .transactionBytesRefused)
+        assertFails(SolanaMessageSigner.signMessageWithStoredKey(key: key, coin: .solana, address: address, password: password, message: transactionMessage), .invalidInput)
 
         let padded = transactionMessage + Data([0])
         let sealed = sealedData(SolanaMessageSigner.signMessageWithStoredKey(key: key, coin: .solana, address: address, password: password, message: padded))

@@ -21,10 +21,9 @@ enum TWStoredKeyError {
     TWStoredKeyErrorOk = 0,
     /// The operation is not supported for this coin.
     TWStoredKeyErrorUnsupportedCoin = 1,
-    /// The input fails to parse or breaks the operation's input contract (e.g. it carries a private key).
+    /// The input fails to parse or breaks the operation's input contract (e.g. it carries a private key,
+    /// or a Solana message is exactly a transaction message).
     TWStoredKeyErrorInvalidInput = 2,
-    /// A Solana message is exactly a transaction message, so signing it would sign a transaction.
-    TWStoredKeyErrorTransactionBytesRefused = 3,
     /// The stored key has no account for the coin and address.
     TWStoredKeyErrorAccountNotFound = 4,
     /// The account record is ambiguous (one address under several paths), or the key derived from it

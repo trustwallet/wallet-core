@@ -107,7 +107,7 @@ TEST(TWSealedSignerSolana, SignMessageRefusesTransactionMessage) {
     for (const bool v0 : {false, true}) {
         const auto txMessage = transactionMessage(transferInput(v0));
         const auto txMessageData = WRAPD(TWDataCreateWithBytes(txMessage.data(), txMessage.size()));
-        EXPECT_EQ(storedKeyResultError(TWSolanaMessageSignerSignMessageWithStoredKey(account.key.get(), TWCoinTypeSolana, account.address.get(), wrongPassword.get(), txMessageData.get())), TWStoredKeyErrorTransactionBytesRefused);
+        EXPECT_EQ(storedKeyResultError(TWSolanaMessageSignerSignMessageWithStoredKey(account.key.get(), TWCoinTypeSolana, account.address.get(), wrongPassword.get(), txMessageData.get())), TWStoredKeyErrorInvalidInput);
 
         auto padded = txMessage;
         padded.push_back(0);

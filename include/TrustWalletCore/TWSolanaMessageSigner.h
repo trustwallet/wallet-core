@@ -23,8 +23,9 @@ struct TWSolanaMessageSigner;
 /// whose address is `address`; its key must reproduce `address`.
 ///
 /// Bytes that are exactly a Solana transaction message (a complete legacy or v0 message that passes
-/// the validator's header and index rules and uses every byte) are refused before the key is
-/// decrypted, so this function never produces a transaction signature.
+/// the validator's header and index rules and uses every byte) are refused with
+/// \TWStoredKeyErrorInvalidInput before the key is decrypted, so this function never produces a
+/// transaction signature. No other message is invalid input.
 ///
 /// \param key Non-null pointer to a stored key
 /// \param coin Coin type of the signing account; only Solana is supported
