@@ -9,6 +9,7 @@ use crate::blockhash::Blockhash;
 use crate::modules::insert_instruction::InsertInstruction;
 use crate::transaction::v0::MessageAddressTableLookup;
 use crate::transaction::{legacy, short_vec, v0, CompiledInstruction, MessageHeader, Signature};
+use bincode::Options;
 use serde::de::{SeqAccess, Unexpected, Visitor};
 use serde::ser::SerializeTuple;
 use serde::{de, Deserialize, Deserializer, Serialize, Serializer};
@@ -123,6 +124,43 @@ impl VersionedMessage {
             VersionedMessage::Legacy(legacy) => legacy.recent_blockhash = recent_blockhash,
             VersionedMessage::V0(v0) => v0.recent_blockhash = recent_blockhash,
         }
+    }
+
+    /// Decodes bytes that are exactly one serialized message: unlike `bincode::deserialize`,
+    /// trailing bytes are an error.
+    pub fn from_exact_bytes(bytes: &[u8]) -> Option<VersionedMessage> {
+        bincode::DefaultOptions::new()
+            .with_fixint_encoding()
+            .reject_trailing_bytes()
+            .deserialize(bytes)
+            .ok()
+    }
+
+    /// Whether the header and the instruction indexes are consistent with the account keys:
+    /// at least one writable signer, the signed and read-only unsigned keys fit in the static keys,
+    /// every program is a static key, and every account is a static or an address-lookup key.
+    pub fn has_valid_indexes(&self) -> bool {
+        let header = self.header();
+        let num_static_keys = self.account_keys().len();
+        let num_lookup_keys: usize = self.address_table_lookups().map_or(0, |lookups| {
+            lookups
+                .iter()
+                .map(|lookup| lookup.writable_indexes.len() + lookup.readonly_indexes.len())
+                .sum()
+        });
+        let num_keys = num_static_keys + num_lookup_keys;
+
+        header.num_readonly_signed_accounts < header.num_required_signatures
+            && usize::from(header.num_required_signatures)
+                + usize::from(header.num_readonly_unsigned_accounts)
+                <= num_static_keys
+            && self.instructions().iter().all(|ix| {
+                usize::from(ix.program_id_index) < num_static_keys
+                    && ix
+                        .accounts
+                        .iter()
+                        .all(|&index| usize::from(index) < num_keys)
+            })
     }
 }
 

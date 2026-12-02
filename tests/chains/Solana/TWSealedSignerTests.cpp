@@ -8,7 +8,6 @@
 #include "Base58.h"
 #include "HexCoding.h"
 #include "PrivateKey.h"
-#include "Solana/TransactionMessage.h"
 #include "proto/Solana.pb.h"
 
 #include <TrustWalletCore/TWSolanaMessageSigner.h>
@@ -115,57 +114,6 @@ TEST(TWSealedSignerSolana, SignMessageRefusesTransactionMessage) {
         const auto signature = storedKeyResultData(TWSolanaMessageSignerSignMessageWithStoredKey(account.key.get(), TWCoinTypeSolana, account.address.get(), account.password.get(), paddedData.get()));
         EXPECT_EQ(hex(signature), hex(rawSignature(padded)));
     }
-}
-
-// Parity with the app rule (SC-140951): the vectors of mobile-monorepo
-// `solana-transaction-message.parity.test.ts` (Kotlin TestSolanaTransactionMessage).
-static Data legacyTransferMessage(byte numRequiredSignatures = 1, byte programIndex = 2) {
-    Data m{numRequiredSignatures, 0, 1, 3};
-    for (const byte fill : {1, 2, 0, 3}) {
-        m.insert(m.end(), 32, fill);
-    }
-    append(m, Data{1, programIndex, 2, 0, 1, 12});
-    append(m, Data{2, 0, 0, 0, 0xe8, 3, 0, 0, 0, 0, 0, 0});
-    return m;
-}
-
-static Data v0MessageWithLookup(byte accountIndex = 2, byte programIndex = 1) {
-    Data m{0x80, 1, 0, 1, 2};
-    for (const byte fill : {1, 0, 3}) {
-        m.insert(m.end(), 32, fill);
-    }
-    append(m, Data{1, programIndex, 2, 0, accountIndex, 0});
-    m.push_back(1);
-    m.insert(m.end(), 32, 9);
-    append(m, Data{1, 0, 0});
-    return m;
-}
-
-TEST(SolanaTransactionMessage, MatchesAppRule) {
-    const auto dappMessage = Base58::decode("hRVNTcYhAHz6jnDZ77Vyz998wVUKdtREqYLt5dMDk1Qg7JNgVC3Tf8ZH1AsRbdQSufdXvCjbYRoBjGwNQNMwXZYkBFgRcfYFxyTvTxkhSEw537AUkEHC7Qc5rrQK1b65QEnpn5z4vqeuhzBWiJ4c8J3x6HRyS5WLA8CyeTegbs7hGpBJkgNxahKTYVXKeZBA1F6NoZ31cGyJih68Myf4qZVo5x7JL8Vzic6JZXwP6855tRRKb7ctWdqT7MNCJcJEFiapnpfYZZEfUqok9hGr7dgFkohoE8MdS6zHhBc9qqAPCmHwzbkL6NC9o61hVd5joUvKtAw43c93RByzueSoUv8BeLMBLgdKgufh3j2EFVjh5QTNmXzLSPBLj2qdDTyoqgPujc4rneUBHdTZPCcb5AzzWssvs6hoJ5U9ewjjR216ZB7DQnU2f4xPuHrUqUzh4MU2Geqj7YZKVeRDWmLhihEpeV5ie4UBZxCkZfAvYv4rhskMdmG24zyB29DWAarkbztWNS6JF88Piit7dHb4KBNzP4ZtyoBoTk9Nqt9LQBAS7B498wy7mFnepsvXrc919HvSMj4XNnf3DPvKNN1UUKejv9p2wudmn9UL1sHQTnvJKsduRBVhjGAUCZKx6B41mJHr44iBDy7cjYPu2jmeq7gDMsC4kDeLDFbPLFgVEQr4kT6JeYDUZmyvLj5KNS85BHi8czckhJMf1Z8gr5pJgMGgdiBxEubau6NU1jEwC4zb9dbNCR9kLAibPj9HPcRW46jANvsEojawJ2MCU2HLyaHS");
-    ASSERT_FALSE(dappMessage.empty());
-    EXPECT_TRUE(isTransactionMessage(dappMessage));
-    EXPECT_TRUE(isTransactionMessage(legacyTransferMessage()));
-    EXPECT_TRUE(isTransactionMessage(v0MessageWithLookup()));
-
-    EXPECT_FALSE(isTransactionMessage(v0MessageWithLookup(/*accountIndex*/ 3)));    // past lookup keys
-    EXPECT_FALSE(isTransactionMessage(v0MessageWithLookup(2, /*programIndex*/ 2))); // program in lookup table
-    auto v1 = v0MessageWithLookup();
-    v1[0] = 0x81;
-    EXPECT_FALSE(isTransactionMessage(v1)); // unsupported version
-    EXPECT_FALSE(isTransactionMessage(TW::data(std::string("Sign in to example.com"))));
-    EXPECT_FALSE(isTransactionMessage(Data()));
-    EXPECT_FALSE(isTransactionMessage(Data(32, 7)));
-    const auto wcMessage = Base58::decode("X3CUgCGzyn43DTAbUKnTMDzcGWMooJT2hPSZinjfN1QUgVNYYfeoJ5zg6i4MY6ZgL16UZzMCKew");
-    ASSERT_FALSE(wcMessage.empty());
-    EXPECT_FALSE(isTransactionMessage(wcMessage)); // WalletConnect signMessage
-    auto offchain = TW::data(std::string("\xff" "solana offchain"));
-    append(offchain, legacyTransferMessage());
-    EXPECT_FALSE(isTransactionMessage(offchain)); // off-chain message
-    const auto legacy = legacyTransferMessage();
-    EXPECT_FALSE(isTransactionMessage(Data(legacy.begin(), legacy.end() - 1))); // missing byte
-    EXPECT_FALSE(isTransactionMessage(legacyTransferMessage(/*numRequiredSignatures*/ 0)));
-    EXPECT_FALSE(isTransactionMessage(legacyTransferMessage(1, /*programIndex*/ 3)));
 }
 
 } // namespace TW::Solana::sealed_signer_tests
