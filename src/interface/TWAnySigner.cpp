@@ -38,7 +38,7 @@ struct TWStoredKeyResultData* _Nonnull TWAnySignerSignWithStoredKey(TWData* _Non
     if (!TW::supportsSigningWithPrivateKey(coin)) {
         return TW::Keystore::newResult(StoredKeyResult::failure(TWStoredKeyErrorUnsupportedCoin, "coin does not support signing with a stored key"));
     }
-    const Data& dataIn = *(reinterpret_cast<const Data*>(input));
+    const Data& dataIn = *static_cast<const Data*>(input);
     return TW::Keystore::withStoredKey(key, coin, address, password, [coin, &dataIn](const PrivateKey& privateKey) {
         Data dataOut;
         TW::anyCoinSignWithPrivateKey(coin, dataIn, privateKey, dataOut);

@@ -12,7 +12,7 @@ struct TWStoredKeyResultData* _Nonnull TWSolanaMessageSignerSignMessageWithStore
     if (coin != TWCoinTypeSolana) {
         return TW::Keystore::newResult(StoredKeyResult::failure(TWStoredKeyErrorUnsupportedCoin, "coin is not Solana"));
     }
-    const auto& bytes = *reinterpret_cast<const TW::Data*>(message);
+    const auto& bytes = *static_cast<const TW::Data*>(message);
     if (TW::Solana::isTransactionMessage(bytes)) {
         return TW::Keystore::newResult(StoredKeyResult::failure(TWStoredKeyErrorInvalidInput, "message is a Solana transaction message"));
     }

@@ -25,7 +25,7 @@ struct TWStoredKeyResultData* _Nonnull TWTronMessageSignerSignMessageWithStoredK
     if (coin != TWCoinTypeTron) {
         return TW::Keystore::newResult(StoredKeyResult::failure(TWStoredKeyErrorUnsupportedCoin, "coin is not Tron"));
     }
-    const auto& bytes = *reinterpret_cast<const TW::Data*>(message);
+    const auto& bytes = *static_cast<const TW::Data*>(message);
     const std::string messageString(bytes.begin(), bytes.end());
     return TW::Keystore::withStoredKey(key, coin, address, password, [&messageString](const TW::PrivateKey& privateKey) {
         auto signature = TW::parse_hex(TW::Tron::MessageSigner::signMessage(privateKey, messageString));

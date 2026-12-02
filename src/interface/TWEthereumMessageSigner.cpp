@@ -90,7 +90,7 @@ struct TWStoredKeyResultData* _Nonnull TWEthereumMessageSignerSignMessageWithSto
         return failure(TWStoredKeyErrorUnsupportedCoin, "coin is not an EVM coin");
     }
     // The message signer takes a string and signs the bytes of a hex-encoded one, so any bytes work.
-    const auto hexMessage = TW::hexEncoded(*reinterpret_cast<const TW::Data*>(message));
+    const auto hexMessage = TW::hexEncoded(*static_cast<const TW::Data*>(message));
     return TW::Keystore::withStoredKey(key, coin, address, password, [&hexMessage](const TW::PrivateKey& privateKey) {
         return signatureResult(TW::Ethereum::MessageSigner::signMessage(privateKey, hexMessage, TW::Ethereum::MessageType::Legacy));
     });
@@ -114,7 +114,7 @@ struct TWStoredKeyResultData* _Nonnull TWEthereumMessageSignerSignBizUserOpHashW
         return failure(TWStoredKeyErrorUnsupportedCoin, "coin is not an EVM coin");
     }
     // The signed hash always names the signing account itself as `sender`.
-    const TW::Rust::TWDataWrapper chainIdRust = *reinterpret_cast<const TW::Data*>(chainId);
+    const TW::Rust::TWDataWrapper chainIdRust = *static_cast<const TW::Data*>(chainId);
     const TW::Rust::TWStringWrapper codeAddressRust = TWStringUTF8Bytes(codeAddress);
     const TW::Rust::TWStringWrapper codeNameRust = TWStringUTF8Bytes(codeName);
     const TW::Rust::TWStringWrapper codeVersionRust = TWStringUTF8Bytes(codeVersion);
@@ -144,9 +144,9 @@ struct TWStoredKeyResultData* _Nonnull TWEthereumMessageSignerSignEip7702Authori
         return failure(TWStoredKeyErrorUnsupportedCoin, "coin is not an EVM coin");
     }
     const std::string contract = TWStringUTF8Bytes(contractAddress);
-    const TW::Rust::TWDataWrapper chainIdRust = *reinterpret_cast<const TW::Data*>(chainId);
+    const TW::Rust::TWDataWrapper chainIdRust = *static_cast<const TW::Data*>(chainId);
     const TW::Rust::TWStringWrapper contractRust = contract;
-    const TW::Rust::TWDataWrapper nonceRust = *reinterpret_cast<const TW::Data*>(nonce);
+    const TW::Rust::TWDataWrapper nonceRust = *static_cast<const TW::Data*>(nonce);
     if (!TW::Ethereum::Address::isValid(contract) ||
         !TW::Rust::TWDataWrapper(TW::Rust::tw_eip7702_get_authorization_hash(chainIdRust.get(), contractRust.get(), nonceRust.get())).ptr) {
         return failure(TWStoredKeyErrorInvalidInput, "authorization hash could not be computed from the input");

@@ -10,6 +10,7 @@
 
 #include <memory>
 #include <optional>
+#include <string_view>
 
 namespace TW::Keystore {
 
@@ -35,11 +36,12 @@ static Result decryptKey(const StoredKey& storedKey, TWCoinType coin, const Acco
             key.emplace(wallet.getKey(coin, account.derivationPath));
         }
     } catch (const DecryptionError& error) {
+        using enum DecryptionError;
         switch (error) {
-        case DecryptionError::invalidPassword:
+        case invalidPassword:
             return Result::failure(TWStoredKeyErrorWrongPassword, "wrong password");
-        case DecryptionError::unsupportedKDF:
-        case DecryptionError::unsupportedCipher:
+        case unsupportedKDF:
+        case unsupportedCipher:
             return Result::failure(TWStoredKeyErrorUnsupportedKeyFormat, "unsupported keystore KDF or cipher");
         default:
             return Result::failure(TWStoredKeyErrorDecryptionFailed, "keystore payload is invalid");
@@ -53,7 +55,7 @@ static Result decryptKey(const StoredKey& storedKey, TWCoinType coin, const Acco
 }
 
 // The single account of (`coin`, `address`), or the error why there is none.
-static Result findAccount(const StoredKey& storedKey, TWCoinType coin, const std::string& address, std::optional<Account>& account) {
+static Result findAccount(const StoredKey& storedKey, TWCoinType coin, std::string_view address, std::optional<Account>& account) {
     for (const auto& candidate : storedKey.getAccounts(coin)) {
         if (candidate.address != address) {
             continue;
@@ -69,7 +71,8 @@ static Result findAccount(const StoredKey& storedKey, TWCoinType coin, const std
     return Result::success({});
 }
 
-static Result runWithKey(const StoredKey& storedKey, TWCoinType coin, const std::string& address, const Data& password, const KeyOperation& operation) {
+template <typename Operation>
+static Result runWithKey(const StoredKey& storedKey, TWCoinType coin, const std::string& address, const Data& password, const Operation& operation) {
     std::optional<Account> account;
     if (auto found = findAccount(storedKey, coin, address, account); !found.ok()) {
         return found;
@@ -99,7 +102,7 @@ struct TWStoredKeyResultData* _Nonnull newResult(StoredKeyResult result) {
 
 struct TWStoredKeyResultData* _Nonnull withStoredKey(const struct TWStoredKey* _Nonnull key, TWCoinType coin, TWString* _Nonnull address, TWData* _Nonnull password, const KeyOperation& operation) {
     try {
-        const auto& addressString = *static_cast<const std::string*>(address);
+        const std::string addressString = TWStringUTF8Bytes(address);
         const ZeroizingData passwordData(data(TWDataBytes(password), TWDataSize(password)));
         return newResult(withStoredKey(key->impl, coin, addressString, passwordData.get(), operation));
     } catch (...) { // NOSONAR(cpp:S2738): e.g. out of memory while copying the arguments
