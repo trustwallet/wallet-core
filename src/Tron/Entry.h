@@ -15,6 +15,8 @@ public:
     bool validateAddress(TWCoinType coin, const std::string& address, const PrefixVariant& addressPrefix) const;
     std::string deriveAddress(TWCoinType coin, const PublicKey& publicKey, TWDerivation derivation, const PrefixVariant& addressPrefix) const;
     void sign(TWCoinType coin, const Data& dataIn, Data& dataOut) const;
+    bool supportsSigningWithPrivateKey() const final { return true; }
+    void signWithPrivateKey(TWCoinType coin, const Data& dataIn, const PrivateKey& privateKey, Data& dataOut) const final;
 
     Data preImageHashes(TWCoinType coin, const Data& txInputData) const;
 

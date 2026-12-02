@@ -8,9 +8,7 @@
 #include "Data.h"
 #include "../HDWallet.h"
 #include "../Keystore/StoredKey.h"
-#include "../Keystore/SealedSigner.h"
 #include "../HexCoding.h"
-#include <memory>
 #include <stdexcept>
 #include <cassert>
 
@@ -282,94 +280,6 @@ struct TWPrivateKey* _Nullable TWStoredKeyPrivateKey(struct TWStoredKey* _Nonnul
     } catch (...) {
         return nullptr;
     }
-}
-
-// Sealed signing: every call returns a result object, never null. The sealed functions map every
-// failure to an error code themselves; the catch here only covers failures outside them (e.g. out of
-// memory while copying the arguments).
-// Ownership of the result passes to the caller, who frees it with TWStoredKeySignResultDelete.
-template <typename Body>
-static struct TWStoredKeySignResult* _Nonnull sealedResult(const Body& body) {
-    try {
-        return std::make_unique<TWStoredKeySignResult>(body()).release();
-    } catch (...) {
-        return std::make_unique<TWStoredKeySignResult>(
-            TW::Keystore::SealedSignResult::failure(TWStoredKeySignErrorInternal, "unexpected exception")).release();
-    }
-}
-
-struct TWStoredKeySignResult* _Nonnull TWStoredKeySign(struct TWStoredKey* _Nonnull key, enum TWCoinType coin, TWString* _Nonnull address, TWData* _Nonnull password, TWData* _Nonnull input) {
-    return sealedResult([key, coin, address, password, input] {
-        const auto& addressString = *static_cast<const std::string*>(address);
-        const auto passwordData = TW::data(TWDataBytes(password), TWDataSize(password));
-        const auto& inputData = *static_cast<const TW::Data*>(input);
-        return TW::Keystore::sealedSign(key->impl, coin, addressString, passwordData, inputData);
-    });
-}
-
-struct TWStoredKeySignResult* _Nonnull TWStoredKeySignEthereumMessage(struct TWStoredKey* _Nonnull key, enum TWCoinType coin, TWString* _Nonnull address, TWData* _Nonnull password, TWData* _Nonnull message) {
-    return sealedResult([key, coin, address, password, message] {
-        const auto& addressString = *static_cast<const std::string*>(address);
-        const auto passwordData = TW::data(TWDataBytes(password), TWDataSize(password));
-        const auto& messageData = *static_cast<const TW::Data*>(message);
-        return TW::Keystore::sealedSignEthereumPersonalMessage(key->impl, coin, addressString, passwordData, messageData);
-    });
-}
-
-struct TWStoredKeySignResult* _Nonnull TWStoredKeySignEthereumTypedData(struct TWStoredKey* _Nonnull key, enum TWCoinType coin, TWString* _Nonnull address, TWData* _Nonnull password, TWString* _Nonnull typedData) {
-    return sealedResult([key, coin, address, password, typedData] {
-        const auto& addressString = *static_cast<const std::string*>(address);
-        const auto passwordData = TW::data(TWDataBytes(password), TWDataSize(password));
-        const auto& typedDataString = *static_cast<const std::string*>(typedData);
-        return TW::Keystore::sealedSignEthereumTypedData(key->impl, coin, addressString, passwordData, typedDataString);
-    });
-}
-
-struct TWStoredKeySignResult* _Nonnull TWStoredKeySignTronMessage(struct TWStoredKey* _Nonnull key, enum TWCoinType coin, TWString* _Nonnull address, TWData* _Nonnull password, TWData* _Nonnull message) {
-    return sealedResult([key, coin, address, password, message] {
-        const auto& addressString = *static_cast<const std::string*>(address);
-        const auto passwordData = TW::data(TWDataBytes(password), TWDataSize(password));
-        const auto& messageData = *static_cast<const TW::Data*>(message);
-        return TW::Keystore::sealedSignTronMessage(key->impl, coin, addressString, passwordData, messageData);
-    });
-}
-
-struct TWStoredKeySignResult* _Nonnull TWStoredKeySignSolanaMessage(struct TWStoredKey* _Nonnull key, enum TWCoinType coin, TWString* _Nonnull address, TWData* _Nonnull password, TWData* _Nonnull message) {
-    return sealedResult([key, coin, address, password, message] {
-        const auto& addressString = *static_cast<const std::string*>(address);
-        const auto passwordData = TW::data(TWDataBytes(password), TWDataSize(password));
-        const auto& messageData = *static_cast<const TW::Data*>(message);
-        return TW::Keystore::sealedSignSolanaMessage(key->impl, coin, addressString, passwordData, messageData);
-    });
-}
-
-// One parameter per `TWBizGetEncodedHash` field (minus `sender`, fixed to `address`), as the TW C ABI
-// takes no structs; the C++ side bundles them into a `BizUserOpHashInput`.
-struct TWStoredKeySignResult* _Nonnull TWStoredKeySignBizUserOpHash(struct TWStoredKey* _Nonnull key, enum TWCoinType coin, TWString* _Nonnull address, TWData* _Nonnull password, TWData* _Nonnull chainId, TWString* _Nonnull codeAddress, TWString* _Nonnull codeName, TWString* _Nonnull codeVersion, TWString* _Nonnull typeHash, TWString* _Nonnull domainSeparatorHash, TWString* _Nonnull userOpHash) { // NOSONAR(cpp:S107): C ABI mirrors TWBizGetEncodedHash
-    return sealedResult([key, coin, address, password, chainId, codeAddress, codeName, codeVersion, typeHash, domainSeparatorHash, userOpHash] {
-        const auto& addressString = *static_cast<const std::string*>(address);
-        const auto passwordData = TW::data(TWDataBytes(password), TWDataSize(password));
-        const TW::Keystore::BizUserOpHashInput input{
-            *static_cast<const TW::Data*>(chainId),
-            *static_cast<const std::string*>(codeAddress),
-            *static_cast<const std::string*>(codeName),
-            *static_cast<const std::string*>(codeVersion),
-            *static_cast<const std::string*>(typeHash),
-            *static_cast<const std::string*>(domainSeparatorHash),
-            *static_cast<const std::string*>(userOpHash),
-        };
-        return TW::Keystore::sealedSignBizUserOpHash(key->impl, coin, addressString, passwordData, input);
-    });
-}
-
-struct TWStoredKeySignResult* _Nonnull TWStoredKeySignEip7702Authorization(struct TWStoredKey* _Nonnull key, enum TWCoinType coin, TWString* _Nonnull address, TWData* _Nonnull password, TWData* _Nonnull chainId, TWString* _Nonnull contractAddress, TWData* _Nonnull nonce) {
-    return sealedResult([key, coin, address, password, chainId, contractAddress, nonce] {
-        const auto& addressString = *static_cast<const std::string*>(address);
-        const auto passwordData = TW::data(TWDataBytes(password), TWDataSize(password));
-        return TW::Keystore::sealedSignEip7702Authorization(
-            key->impl, coin, addressString, passwordData, *static_cast<const TW::Data*>(chainId),
-            *static_cast<const std::string*>(contractAddress), *static_cast<const TW::Data*>(nonce));
-    });
 }
 
 struct TWHDWallet* _Nullable TWStoredKeyWallet(struct TWStoredKey* _Nonnull key, TWData* _Nonnull password) {

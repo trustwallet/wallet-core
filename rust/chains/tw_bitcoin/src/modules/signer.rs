@@ -22,6 +22,20 @@ use tw_utxo::signing_mode::SigningMethod;
 use tw_utxo::transaction::transaction_interface::TransactionInterface;
 use tw_utxo::transaction::unsigned_transaction::UnsignedTransaction;
 
+/// Sets `private_key` as the only key that signs `input` (every input and the change output then
+/// use that key's address). Fails if `input` already carries private keys.
+pub fn set_private_key<'a>(
+    input: &mut Proto::SigningInput<'a>,
+    private_key: &'a [u8],
+) -> SigningResult<()> {
+    if !input.private_keys.is_empty() {
+        return SigningError::err(SigningErrorType::Error_invalid_params)
+            .context("private_keys must be empty");
+    }
+    input.private_keys.push(Cow::Borrowed(private_key));
+    Ok(())
+}
+
 pub struct BitcoinSigner<Context: BitcoinSigningContext> {
     _phantom: PhantomData<Context>,
 }

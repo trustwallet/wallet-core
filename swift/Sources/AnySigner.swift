@@ -42,6 +42,28 @@ public final class AnySigner {
         return TWDataNSData(TWAnySignerSign(inputData, TWCoinType(rawValue: coin.rawValue)))
     }
 
+    /// Signs a transaction with the key of a StoredKey account; the key never leaves the library.
+    ///
+    /// - Parameters:
+    /// - data: The serialized data of a SigningInput that carries no private key
+    /// - coin: CoinType
+    /// - key: The StoredKey that holds the account
+    /// - address: The address of the account to sign with, exactly as stored
+    /// - password: The password of the StoredKey
+    /// - Returns: The result: an error (see StoredKeyError) or the serialized data of a SigningOutput,
+    ///   whose own error field must be checked as for `nativeSign`
+    public static func signWithStoredKey(data: Data, coin: CoinType, key: StoredKey, address: String, password: Data) -> StoredKeyResultData {
+        let inputData = TWDataCreateWithNSData(data)
+        let addressString = TWStringCreateWithNSString(address)
+        let passwordData = TWDataCreateWithNSData(password)
+        defer {
+            TWDataDelete(inputData)
+            TWStringDelete(addressString)
+            TWDataDelete(passwordData)
+        }
+        return StoredKeyResultData(rawValue: TWAnySignerSignWithStoredKey(inputData, TWCoinType(rawValue: coin.rawValue), key.rawValue, addressString, passwordData))
+    }
+
     /// Check if AnySigner supports signing JSON representation of SigningInput for a given coin.
     public static func supportsJSON(coin: CoinType) -> Bool {
         return TWAnySignerSupportsJSON(TWCoinType(rawValue: coin.rawValue))

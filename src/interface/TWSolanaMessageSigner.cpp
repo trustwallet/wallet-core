@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// Copyright © 2017 Trust Wallet.
+
+#include <TrustWalletCore/TWSolanaMessageSigner.h>
+
+#include "Keystore/StoredKeySigning.h"
+#include "Solana/TransactionMessage.h"
+
+struct TWStoredKeyResultData* _Nonnull TWSolanaMessageSignerSignMessageWithStoredKey(const struct TWStoredKey* _Nonnull key, enum TWCoinType coin, TWString* _Nonnull address, TWData* _Nonnull password, TWData* _Nonnull message) {
+    using TW::Keystore::StoredKeyResult;
+    if (coin != TWCoinTypeSolana) {
+        return TW::Keystore::newResult(StoredKeyResult::failure(TWStoredKeyErrorUnsupportedCoin, "coin is not Solana"));
+    }
+    const auto& bytes = *reinterpret_cast<const TW::Data*>(message);
+    if (TW::Solana::isTransactionMessage(bytes)) {
+        return TW::Keystore::newResult(StoredKeyResult::failure(TWStoredKeyErrorTransactionBytesRefused, "message is a Solana transaction message"));
+    }
+    return TW::Keystore::withStoredKey(key, coin, address, password, [&bytes](const TW::PrivateKey& privateKey) {
+        auto signature = privateKey.sign(bytes, TWCurveED25519);
+        if (signature.size() != 64) {
+            return StoredKeyResult::failure(TWStoredKeyErrorSigningFailed, "signature has the wrong length");
+        }
+        return StoredKeyResult::success(std::move(signature));
+    });
+}

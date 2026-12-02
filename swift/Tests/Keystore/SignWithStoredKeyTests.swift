@@ -5,11 +5,11 @@
 import WalletCore
 import XCTest
 
-// Sealed signing (Security Layer, Phase 2) through the generated Swift bindings. Each case signs with
-// `StoredKey.sign*` (the key never leaves WalletCore) and compares the result byte for byte with the
-// app's current flow: export the key with `StoredKey.privateKey(coin:password:)`, then sign with the
-// public API. Failures must come back as a `StoredKeySignError`, never as nil data on success.
-class StoredKeySealedSignTests: XCTestCase {
+// Signing with a StoredKey account (the key never leaves WalletCore) through the Swift bindings. Each
+// case compares the result byte for byte with the app's current flow: export the key with
+// `StoredKey.privateKey(coin:password:)`, then sign with the public API. Failures must come back as a
+// `StoredKeyError`, never as nil data on success.
+class SignWithStoredKeyTests: XCTestCase {
     let mnemonic = "team engine square letter hero song dizzy scrub tornado fabric divert saddle"
     let password = Data("password".utf8)
 
@@ -22,7 +22,7 @@ class StoredKeySealedSignTests: XCTestCase {
     }
 
     // The output of a call that must succeed.
-    func sealedData(_ result: StoredKeySignResult, file: StaticString = #file, line: UInt = #line) -> Data {
+    func sealedData(_ result: StoredKeyResultData, file: StaticString = #file, line: UInt = #line) -> Data {
         XCTAssertEqual(result.error, .ok, result.errorMessage, file: file, line: line)
         XCTAssertEqual(result.errorMessage, "", file: file, line: line)
         guard let data = result.data else {
@@ -33,7 +33,7 @@ class StoredKeySealedSignTests: XCTestCase {
     }
 
     // A call that must fail with `expected`: no data, and a diagnostic message.
-    func assertFails(_ result: StoredKeySignResult, _ expected: StoredKeySignError, file: StaticString = #file, line: UInt = #line) {
+    func assertFails(_ result: StoredKeyResultData, _ expected: StoredKeyError, file: StaticString = #file, line: UInt = #line) {
         XCTAssertEqual(result.error, expected, result.errorMessage, file: file, line: line)
         XCTAssertNil(result.data, file: file, line: line)
         XCTAssertFalse(result.errorMessage.isEmpty, file: file, line: line)
@@ -60,7 +60,7 @@ class StoredKeySealedSignTests: XCTestCase {
         let (key, address, privateKey) = makeKey(.ethereum)
         let input = ethereumTransferInput()
 
-        let sealed = sealedData(key.sign(coin: .ethereum, address: address, password: password, input: try input.serializedData()))
+        let sealed = sealedData(AnySigner.signWithStoredKey(data: try input.serializedData(), coin: .ethereum, key: key, address: address, password: password))
 
         var baselineInput = input
         baselineInput.privateKey = privateKey.data
@@ -91,7 +91,7 @@ class StoredKeySealedSignTests: XCTestCase {
             }
         }
 
-        let sealed = sealedData(key.sign(coin: .tron, address: address, password: password, input: try input.serializedData()))
+        let sealed = sealedData(AnySigner.signWithStoredKey(data: try input.serializedData(), coin: .tron, key: key, address: address, password: password))
 
         var baselineInput = input
         baselineInput.privateKey = privateKey.data
@@ -114,7 +114,7 @@ class StoredKeySealedSignTests: XCTestCase {
         let (key, address, privateKey) = makeKey(.solana)
         let input = solanaTransferInput()
 
-        let sealed = sealedData(key.sign(coin: .solana, address: address, password: password, input: try input.serializedData()))
+        let sealed = sealedData(AnySigner.signWithStoredKey(data: try input.serializedData(), coin: .solana, key: key, address: address, password: password))
 
         var baselineInput = input
         baselineInput.privateKey = privateKey.data
@@ -129,7 +129,7 @@ class StoredKeySealedSignTests: XCTestCase {
         let (key, address, privateKey) = makeKey(.ethereum)
         let text = "Hello Trust Wallet"
 
-        let sealed = sealedData(key.signEthereumMessage(coin: .ethereum, address: address, password: password, message: Data(text.utf8)))
+        let sealed = sealedData(EthereumMessageSigner.signMessageWithStoredKey(key: key, coin: .ethereum, address: address, password: password, message: Data(text.utf8)))
         XCTAssertEqual(sealed.count, 65)
         XCTAssertEqual(sealed.hexString, EthereumMessageSigner.signMessage(privateKey: privateKey, message: text))
     }
@@ -140,10 +140,10 @@ class StoredKeySealedSignTests: XCTestCase {
         {"types":{"EIP712Domain":[{"name":"name","type":"string"},{"name":"version","type":"string"},{"name":"chainId","type":"uint256"},{"name":"verifyingContract","type":"address"}],"Person":[{"name":"name","type":"string"},{"name":"wallet","type":"address"}],"Mail":[{"name":"from","type":"Person"},{"name":"to","type":"Person"},{"name":"contents","type":"string"}]},"primaryType":"Mail","domain":{"name":"Ether Mail","version":"1","chainId":1,"verifyingContract":"0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC"},"message":{"from":{"name":"Cow","wallet":"0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826"},"to":{"name":"Bob","wallet":"0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB"},"contents":"Hello, Bob!"}}
         """
 
-        let sealed = sealedData(key.signEthereumTypedData(coin: .ethereum, address: address, password: password, typedData: typedData))
+        let sealed = sealedData(EthereumMessageSigner.signTypedMessageWithStoredKey(key: key, coin: .ethereum, address: address, password: password, messageJson: typedData))
         XCTAssertEqual(sealed.hexString, EthereumMessageSigner.signTypedMessage(privateKey: privateKey, messageJson: typedData))
 
-        assertFails(key.signEthereumTypedData(coin: .ethereum, address: address, password: password, typedData: "{not json"), .invalidInput)
+        assertFails(EthereumMessageSigner.signTypedMessageWithStoredKey(key: key, coin: .ethereum, address: address, password: password, messageJson: "{not json"), .invalidInput)
     }
 
     func testBizUserOpHashMatchesBiz() {
@@ -154,7 +154,7 @@ class StoredKeySealedSignTests: XCTestCase {
         let domainSeparatorHash = "0xd87cd6ef79d4e2b95e15ce8abf732db51ec771f1ca2edccf22a46c729ac56472"
         let userOpHash = "0xf177858c1c500e51f38ffe937bed7e4d3a8678725900be4682d3ce04d97071eb"
 
-        let sealed = sealedData(key.signBizUserOpHash(coin: .smartChain, address: address, password: password, chainId: chainId,
+        let sealed = sealedData(EthereumMessageSigner.signBizUserOpHashWithStoredKey(key: key, coin: .smartChain, address: address, password: password, chainId: chainId,
                                                       codeAddress: codeAddress, codeName: "Biz", codeVersion: "v1.0.0", typeHash: typeHash,
                                                       domainSeparatorHash: domainSeparatorHash, userOpHash: userOpHash))
 
@@ -171,13 +171,13 @@ class StoredKeySealedSignTests: XCTestCase {
         let nonce = Data(hexString: "01")!
         let contract = "0xB91aaa96B138A1B1D94c9df4628187132c5F2bf1"
 
-        let sealed = sealedData(key.signEip7702Authorization(coin: .ethereum, address: address, password: password,
+        let sealed = sealedData(EthereumMessageSigner.signEip7702AuthorizationWithStoredKey(key: key, coin: .ethereum, address: address, password: password,
                                                              chainId: chainId, contractAddress: contract, nonce: nonce))
         let baseline = Eip7702.signAuthorization(chainId: chainId, contractAddress: contract, nonce: nonce, privateKey: privateKey.data.hexString)!
         // The JSON comes back as UTF-8 data.
         XCTAssertEqual(String(decoding: sealed, as: UTF8.self), baseline)
 
-        assertFails(key.signEip7702Authorization(coin: .ethereum, address: address, password: password,
+        assertFails(EthereumMessageSigner.signEip7702AuthorizationWithStoredKey(key: key, coin: .ethereum, address: address, password: password,
                                                  chainId: chainId, contractAddress: "0x1234", nonce: nonce), .invalidInput)
     }
 
@@ -185,7 +185,7 @@ class StoredKeySealedSignTests: XCTestCase {
         let (key, address, privateKey) = makeKey(.tron)
         let text = "Hello World"
 
-        let sealed = sealedData(key.signTronMessage(coin: .tron, address: address, password: password, message: Data(text.utf8)))
+        let sealed = sealedData(TronMessageSigner.signMessageWithStoredKey(key: key, coin: .tron, address: address, password: password, message: Data(text.utf8)))
         XCTAssertEqual(sealed.count, 65)
         // The public signer returns hex; the sealed result is the raw signature.
         XCTAssertEqual(sealed.hexString, TronMessageSigner.signMessage(privateKey: privateKey, message: text))
@@ -195,7 +195,7 @@ class StoredKeySealedSignTests: XCTestCase {
         let (key, address, privateKey) = makeKey(.solana)
         let text = "Hello world"
 
-        let sealed = sealedData(key.signSolanaMessage(coin: .solana, address: address, password: password, message: Data(text.utf8)))
+        let sealed = sealedData(SolanaMessageSigner.signMessageWithStoredKey(key: key, coin: .solana, address: address, password: password, message: Data(text.utf8)))
         XCTAssertEqual(sealed.count, 64)
 
         let input = SolanaMessageSigningInput.with {
@@ -213,17 +213,17 @@ class StoredKeySealedSignTests: XCTestCase {
         let (key, address, _) = makeKey(.ethereum)
         let input = try ethereumTransferInput().serializedData()
 
-        assertFails(key.sign(coin: .ethereum, address: address, password: Data("wrong".utf8), input: input), .wrongPassword)
-        assertFails(key.sign(coin: .ethereum, address: "0x3535353535353535353535353535353535353535", password: password, input: input), .accountNotFound)
-        assertFails(key.sign(coin: .cosmos, address: address, password: password, input: input), .unsupportedCoin)
-        assertFails(key.sign(coin: .ethereum, address: address, password: password, input: Data(hexString: "ffffffff")!), .invalidInput)
+        assertFails(AnySigner.signWithStoredKey(data: input, coin: .ethereum, key: key, address: address, password: Data("wrong".utf8)), .wrongPassword)
+        assertFails(AnySigner.signWithStoredKey(data: input, coin: .ethereum, key: key, address: "0x3535353535353535353535353535353535353535", password: password), .accountNotFound)
+        assertFails(AnySigner.signWithStoredKey(data: input, coin: .cosmos, key: key, address: address, password: password), .unsupportedCoin)
+        assertFails(AnySigner.signWithStoredKey(data: Data(hexString: "ffffffff")!, coin: .ethereum, key: key, address: address, password: password), .invalidInput)
 
         var withKey = ethereumTransferInput()
         withKey.privateKey = Data(repeating: 0x46, count: 32)
-        assertFails(key.sign(coin: .ethereum, address: address, password: password, input: try withKey.serializedData()), .invalidInput)
+        assertFails(AnySigner.signWithStoredKey(data: try withKey.serializedData(), coin: .ethereum, key: key, address: address, password: password), .invalidInput)
 
         // A message function only signs for its own coins.
-        assertFails(key.signTronMessage(coin: .ethereum, address: address, password: password, message: Data("hi".utf8)), .unsupportedCoin)
+        assertFails(TronMessageSigner.signMessageWithStoredKey(key: key, coin: .ethereum, address: address, password: password, message: Data("hi".utf8)), .unsupportedCoin)
     }
 
     // A Solana "message" that is exactly a transaction message is refused, so it can never yield a
@@ -235,10 +235,10 @@ class StoredKeySealedSignTests: XCTestCase {
         let output: SolanaSigningOutput = AnySigner.sign(input: input, coin: .solana)
         let transactionMessage = Base58.decodeNoCheck(string: output.unsignedTx)!
 
-        assertFails(key.signSolanaMessage(coin: .solana, address: address, password: password, message: transactionMessage), .transactionBytesRefused)
+        assertFails(SolanaMessageSigner.signMessageWithStoredKey(key: key, coin: .solana, address: address, password: password, message: transactionMessage), .transactionBytesRefused)
 
         let padded = transactionMessage + Data([0])
-        let sealed = sealedData(key.signSolanaMessage(coin: .solana, address: address, password: password, message: padded))
+        let sealed = sealedData(SolanaMessageSigner.signMessageWithStoredKey(key: key, coin: .solana, address: address, password: password, message: padded))
         XCTAssertEqual(sealed.hexString, privateKey.sign(digest: padded, curve: .ed25519)!.hexString)
     }
 }
