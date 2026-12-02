@@ -16,7 +16,7 @@
 #include "TestUtilities.h"
 #include <gtest/gtest.h>
 
-namespace TW::Solana::tests {
+namespace TW::Solana::sealed_signer_tests {
 
 static const char* gPrivateKey = "947dd69af402e7f48da1b845dfc1df6be593d01a0d8274bd03ec56712e7164e8";
 
@@ -168,4 +168,4 @@ TEST(SolanaTransactionMessage, MatchesAppRule) {
     EXPECT_FALSE(isTransactionMessage(legacyTransferMessage(1, /*programIndex*/ 3)));
 }
 
-} // namespace TW::Solana::tests
+} // namespace TW::Solana::sealed_signer_tests

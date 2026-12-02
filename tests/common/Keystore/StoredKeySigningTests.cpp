@@ -15,7 +15,7 @@
 
 #include <stdexcept>
 
-namespace TW::Keystore::tests {
+namespace TW::Keystore::signing_tests {
 
 static const auto gPassword = TW::data(std::string("password"));
 static const auto gWrongPassword = TW::data(std::string("wrong"));
@@ -132,4 +132,4 @@ TEST(StoredKeySigning, AnySignerUnsupportedCoin) {
     EXPECT_EQ(storedKeyResultError(TWAnySignerSignWithStoredKey(input.get(), TWCoinTypeCosmos, account.key.get(), account.address.get(), account.password.get())), TWStoredKeyErrorUnsupportedCoin);
 }
 
-} // namespace TW::Keystore::tests
+} // namespace TW::Keystore::signing_tests

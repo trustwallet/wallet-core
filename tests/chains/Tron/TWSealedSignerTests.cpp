@@ -13,7 +13,7 @@
 #include "TestUtilities.h"
 #include <gtest/gtest.h>
 
-namespace TW::Tron::tests {
+namespace TW::Tron::sealed_signer_tests {
 
 // Private key of TWTronMessageSigner.SignAndVerifyLegacy.
 static const char* gPrivateKey = "75065f100e38d3f3b4c5c4235834ba8216de62272a4f03532c44b31a5734360a";
@@ -97,4 +97,4 @@ TEST(TWSealedSignerTron, SignMessage) {
     EXPECT_EQ(storedKeyResultError(TWTronMessageSignerSignMessageWithStoredKey(account.key.get(), TWCoinTypeEthereum, account.address.get(), account.password.get(), message.get())), TWStoredKeyErrorUnsupportedCoin);
 }
 
-} // namespace TW::Tron::tests
+} // namespace TW::Tron::sealed_signer_tests

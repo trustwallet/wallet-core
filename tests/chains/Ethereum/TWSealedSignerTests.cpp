@@ -16,7 +16,7 @@
 #include "TestUtilities.h"
 #include <gtest/gtest.h>
 
-namespace TW::Ethereum::tests {
+namespace TW::Ethereum::sealed_signer_tests {
 
 // Private key of the EIP-7702 SignAuthorization fixture (TWBarzTests).
 static const char* gPrivateKey = "947dd69af402e7f48da1b845dfc1df6be593d01a0d8274bd03ec56712e7164e8";
@@ -149,4 +149,4 @@ TEST(TWSealedSignerEthereum, MessageSignersRefuseOtherCoins) {
     EXPECT_EQ(storedKeyResultError(TWEthereumMessageSignerSignTypedMessageWithStoredKey(bitcoin.key.get(), TWCoinTypeBitcoin, bitcoin.address.get(), bitcoin.password.get(), STRING(gTypedData).get())), TWStoredKeyErrorUnsupportedCoin);
 }
 
-} // namespace TW::Ethereum::tests
+} // namespace TW::Ethereum::sealed_signer_tests

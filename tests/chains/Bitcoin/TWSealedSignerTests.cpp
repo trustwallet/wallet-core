@@ -14,7 +14,7 @@
 #include "TestUtilities.h"
 #include <gtest/gtest.h>
 
-namespace TW::Bitcoin::tests {
+namespace TW::Bitcoin::sealed_signer_tests {
 
 static const char* gMnemonic = "team engine square letter hero song dizzy scrub tornado fabric divert saddle";
 
@@ -138,4 +138,4 @@ TEST(TWSealedSignerBitcoin, SignTransactionRefusesInvalidInput) {
     }
 }
 
-} // namespace TW::Bitcoin::tests
+} // namespace TW::Bitcoin::sealed_signer_tests
