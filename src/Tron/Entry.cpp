@@ -32,8 +32,15 @@ void Entry::signWithPrivateKey([[maybe_unused]] TWCoinType coin, const Data& dat
         return;
     }
     input.set_private_key(privateKey.bytes.data(), privateKey.bytes.size());
-    const auto output = Signer::sign(input);
     auto& key = *input.mutable_private_key();
+    Proto::SigningOutput output;
+    try {
+        output = Signer::sign(input);
+    } catch (...) {
+        // Wipe the injected key on every path, then report no output.
+        memzero(key.data(), key.size());
+        return;
+    }
     memzero(key.data(), key.size());
     dataOut = data(output.SerializeAsString());
 }
