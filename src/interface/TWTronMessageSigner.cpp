@@ -27,7 +27,7 @@ struct TWStoredKeyResultData* _Nonnull TWTronMessageSignerSignMessageWithStoredK
     }
     const auto& bytes = *static_cast<const TW::Data*>(message);
     const std::string messageString(bytes.begin(), bytes.end());
-    return TW::Keystore::withStoredKey(key, coin, address, password, [&messageString](const TW::PrivateKey& privateKey) {
+    return TW::Keystore::withStoredKey(key, coin, TWStringUTF8Bytes(address), *static_cast<const TW::Data*>(password), [&messageString](const TW::PrivateKey& privateKey) {
         auto signature = TW::parse_hex(TW::Tron::MessageSigner::signMessage(privateKey, messageString));
         if (signature.size() != 65) {
             return StoredKeyResult::failure(TWStoredKeyErrorSigningFailed, "signer returned no signature");

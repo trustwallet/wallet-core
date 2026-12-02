@@ -16,7 +16,7 @@ struct TWStoredKeyResultData* _Nonnull TWSolanaMessageSignerSignMessageWithStore
     if (TW::Solana::isTransactionMessage(bytes)) {
         return TW::Keystore::newResult(StoredKeyResult::failure(TWStoredKeyErrorInvalidInput, "message is a Solana transaction message"));
     }
-    return TW::Keystore::withStoredKey(key, coin, address, password, [&bytes](const TW::PrivateKey& privateKey) {
+    return TW::Keystore::withStoredKey(key, coin, TWStringUTF8Bytes(address), *static_cast<const TW::Data*>(password), [&bytes](const TW::PrivateKey& privateKey) {
         auto signature = privateKey.sign(bytes, TWCurveED25519);
         if (signature.size() != 64) {
             return StoredKeyResult::failure(TWStoredKeyErrorSigningFailed, "signature has the wrong length");

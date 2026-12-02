@@ -50,9 +50,9 @@ using KeyOperation = std::function<StoredKeyResult(const PrivateKey& privateKey)
 /// mapped to its own error is `TWStoredKeyErrorInternal`.
 StoredKeyResult withStoredKey(const StoredKey& storedKey, TWCoinType coin, const std::string& address, const Data& password, const KeyOperation& operation);
 
-/// `withStoredKey` for a C interface function: reads the C arguments and returns a new result, which
-/// the caller deletes with `TWStoredKeyResultDataDelete`. Never returns null.
-struct TWStoredKeyResultData* _Nonnull withStoredKey(const struct TWStoredKey* _Nonnull key, TWCoinType coin, TWString* _Nonnull address, TWData* _Nonnull password, const KeyOperation& operation);
+/// `withStoredKey` for a C interface function: returns a new result, which the caller deletes with
+/// `TWStoredKeyResultDataDelete`. Never returns null.
+struct TWStoredKeyResultData* _Nonnull withStoredKey(const struct TWStoredKey* _Nonnull key, TWCoinType coin, const std::string& address, const Data& password, const KeyOperation& operation);
 
 /// A new C interface result holding `result`, for a function that fails before it needs the key.
 struct TWStoredKeyResultData* _Nonnull newResult(StoredKeyResult result);

@@ -91,7 +91,7 @@ struct TWStoredKeyResultData* _Nonnull TWEthereumMessageSignerSignMessageWithSto
     }
     // The message signer takes a string and signs the bytes of a hex-encoded one, so any bytes work.
     const auto hexMessage = TW::hexEncoded(*static_cast<const TW::Data*>(message));
-    return TW::Keystore::withStoredKey(key, coin, address, password, [&hexMessage](const TW::PrivateKey& privateKey) {
+    return TW::Keystore::withStoredKey(key, coin, TWStringUTF8Bytes(address), *static_cast<const TW::Data*>(password), [&hexMessage](const TW::PrivateKey& privateKey) {
         return signatureResult(TW::Ethereum::MessageSigner::signMessage(privateKey, hexMessage, TW::Ethereum::MessageType::Legacy));
     });
 }
@@ -104,7 +104,7 @@ struct TWStoredKeyResultData* _Nonnull TWEthereumMessageSignerSignTypedMessageWi
     if (TW::Ethereum::MessageSigner::typedDataPreImageHash(json).size() != 32) {
         return failure(TWStoredKeyErrorInvalidInput, "typed data does not parse");
     }
-    return TW::Keystore::withStoredKey(key, coin, address, password, [&json](const TW::PrivateKey& privateKey) {
+    return TW::Keystore::withStoredKey(key, coin, TWStringUTF8Bytes(address), *static_cast<const TW::Data*>(password), [&json](const TW::PrivateKey& privateKey) {
         return signatureResult(TW::Ethereum::MessageSigner::signTypedData(privateKey, json, TW::Ethereum::MessageType::Legacy));
     });
 }
@@ -128,7 +128,7 @@ struct TWStoredKeyResultData* _Nonnull TWEthereumMessageSignerSignBizUserOpHashW
         return failure(TWStoredKeyErrorInvalidInput, "Biz hash could not be computed from the input");
     }
     const TW::Rust::TWStringWrapper hashRust = TW::hexEncoded(encoded.toDataOrDefault());
-    return TW::Keystore::withStoredKey(key, coin, address, password, [&hashRust](const TW::PrivateKey& privateKey) {
+    return TW::Keystore::withStoredKey(key, coin, TWStringUTF8Bytes(address), *static_cast<const TW::Data*>(password), [&hashRust](const TW::PrivateKey& privateKey) {
         const auto keyString = keyHex(privateKey);
         const TW::Rust::TWStringWrapper keyRust = keyString.get();
         const TW::Rust::TWDataWrapper signature = TW::Rust::tw_biz_get_signed_hash(hashRust.get(), keyRust.get());
@@ -151,7 +151,7 @@ struct TWStoredKeyResultData* _Nonnull TWEthereumMessageSignerSignEip7702Authori
         !TW::Rust::TWDataWrapper(TW::Rust::tw_eip7702_get_authorization_hash(chainIdRust.get(), contractRust.get(), nonceRust.get())).ptr) {
         return failure(TWStoredKeyErrorInvalidInput, "authorization hash could not be computed from the input");
     }
-    return TW::Keystore::withStoredKey(key, coin, address, password, [&chainIdRust, &contractRust, &nonceRust](const TW::PrivateKey& privateKey) {
+    return TW::Keystore::withStoredKey(key, coin, TWStringUTF8Bytes(address), *static_cast<const TW::Data*>(password), [&chainIdRust, &contractRust, &nonceRust](const TW::PrivateKey& privateKey) {
         const auto keyString = keyHex(privateKey);
         const TW::Rust::TWStringWrapper keyRust = keyString.get();
         const TW::Rust::TWStringWrapper json = TW::Rust::tw_eip7702_sign_authorization(chainIdRust.get(), contractRust.get(), nonceRust.get(), keyRust.get());

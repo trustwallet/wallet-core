@@ -100,12 +100,10 @@ struct TWStoredKeyResultData* _Nonnull newResult(StoredKeyResult result) {
     return std::make_unique<::TWStoredKeyResultData>(std::move(result)).release();
 }
 
-struct TWStoredKeyResultData* _Nonnull withStoredKey(const struct TWStoredKey* _Nonnull key, TWCoinType coin, TWString* _Nonnull address, TWData* _Nonnull password, const KeyOperation& operation) {
+struct TWStoredKeyResultData* _Nonnull withStoredKey(const struct TWStoredKey* _Nonnull key, TWCoinType coin, const std::string& address, const Data& password, const KeyOperation& operation) {
     try {
-        const std::string addressString = TWStringUTF8Bytes(address);
-        const ZeroizingData passwordData(data(TWDataBytes(password), TWDataSize(password)));
-        return newResult(withStoredKey(key->impl, coin, addressString, passwordData.get(), operation));
-    } catch (...) { // NOSONAR(cpp:S2738): e.g. out of memory while copying the arguments
+        return newResult(withStoredKey(key->impl, coin, address, password, operation));
+    } catch (...) { // NOSONAR(cpp:S2738): e.g. out of memory while allocating the result
         return newResult(Result::failure(TWStoredKeyErrorInternal, "unexpected exception"));
     }
 }
