@@ -212,8 +212,16 @@ pub unsafe extern "C" fn decode_hex(data: *const c_char) -> CByteArrayResult {
 #[no_mangle]
 pub unsafe extern "C" fn encode_hex(data: *const u8, len: usize, prefixed: bool) -> *mut c_char {
     let data = std::slice::from_raw_parts(data, len);
-    let encoded = hex::encode(data, prefixed);
-    CString::new(encoded).unwrap().into_raw()
+    // The data may be a secret, so write it into one buffer that already has room for the prefix and
+    // the trailing nul: nothing is reallocated, and `free_string` wipes this single copy.
+    let prefix: &[u8] = if prefixed { b"0x" } else { b"" };
+    let mut encoded = Vec::with_capacity(prefix.len() + len * 2 + 1);
+    encoded.extend_from_slice(prefix);
+    encoded.resize(prefix.len() + len * 2, 0);
+    ::hex::encode_to_slice(data, &mut encoded[prefix.len()..])
+        .expect("the buffer is exactly twice the data length");
+    // Hex digits contain no nul byte.
+    CString::from_vec_unchecked(encoded).into_raw()
 }
 
 fn get_alphabet(alphabet: *const c_char) -> Result<Option<String>, CEncodingCode> {

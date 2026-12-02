@@ -54,17 +54,9 @@ TWString* _Nonnull TWEthereumMessageSignerSignMessageEip155(const struct TWPriva
 }
 
 // The key hex-encoded, as the Rust Biz and EIP-7702 signers take it; wiped when it goes out of scope.
-// Encoded here rather than with `TW::hex`, which round-trips through a Rust string it frees unwiped.
+// `TW::hex` wipes its Rust buffer, and its result is moved, not copied, into the wrapper.
 static TW::ZeroizingString keyHex(const struct TWPrivateKey* _Nonnull privateKey) {
-    static constexpr char digits[] = "0123456789abcdef";
-    const auto& bytes = privateKey->impl.bytes;
-    // Sized once (longer than the small-string buffer), so the buffer is never reallocated or copied.
-    std::string encoded(bytes.size() * 2, '\0');
-    for (std::size_t i = 0; i < bytes.size(); ++i) {
-        encoded[2 * i] = digits[bytes[i] >> 4];
-        encoded[2 * i + 1] = digits[bytes[i] & 0x0f];
-    }
-    return TW::ZeroizingString(std::move(encoded));
+    return TW::ZeroizingString(TW::hex(privateKey->impl.bytes));
 }
 
 TWData* _Nullable TWEthereumMessageSignerSignBizUserOpHash(const struct TWPrivateKey* _Nonnull privateKey, TWData* _Nonnull chainId, TWString* _Nonnull codeAddress, TWString* _Nonnull codeName, TWString* _Nonnull codeVersion, TWString* _Nonnull typeHash, TWString* _Nonnull domainSeparatorHash, TWString* _Nonnull userOpHash) { // NOSONAR(cpp:S107): C ABI mirrors TWBizGetEncodedHash
