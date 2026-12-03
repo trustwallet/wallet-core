@@ -80,12 +80,7 @@ impl CoinEntry for EthereumEntry {
         input: &mut Self::SigningInput<'a>,
         private_key: &'a [u8],
     ) -> SigningResult<()> {
-        if !input.private_key.is_empty() {
-            return SigningError::err(SigningErrorType::Error_invalid_params)
-                .context("private_key must be empty");
-        }
-        input.private_key = private_key.into();
-        Ok(())
+        Signer::<StandardEvmContext>::set_private_key(input, private_key)
     }
 
     #[inline]
