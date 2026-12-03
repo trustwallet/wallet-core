@@ -26,6 +26,20 @@ impl<Context: EvmContext> Signer<Context> {
             .unwrap_or_else(|e| signing_output_error!(Proto::SigningOutput, e))
     }
 
+    /// Sets `private_key` as the key that signs `input`, for every EVM chain's
+    /// `CoinEntry::set_private_key`. Fails if `input` already carries a key.
+    pub fn set_private_key<'a>(
+        input: &mut Proto::SigningInput<'a>,
+        private_key: &'a [u8],
+    ) -> SigningResult<()> {
+        if !input.private_key.is_empty() {
+            return SigningError::err(SigningErrorType::Error_invalid_params)
+                .context("private_key must be empty");
+        }
+        input.private_key = private_key.into();
+        Ok(())
+    }
+
     fn sign_proto_impl(
         input: Proto::SigningInput<'_>,
     ) -> SigningResult<Proto::SigningOutput<'static>> {

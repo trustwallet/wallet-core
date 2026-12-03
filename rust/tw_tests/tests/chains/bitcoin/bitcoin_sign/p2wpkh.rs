@@ -5,6 +5,7 @@
 use crate::chains::common::bitcoin::{
     btc_info, dust_threshold, input, output, sign, TransactionOneof, DUST, SIGHASH_ALL,
 };
+use tw_any_coin::test_utils::sign_utils::assert_sign_with_private_key;
 use tw_coin_registry::coin_type::CoinType;
 use tw_encoding::hex::DecodeHex;
 use tw_keypair::ecdsa;
@@ -87,4 +88,11 @@ fn test_bitcoin_sign_p2wpkh_input_different_builders() {
             // sum(inputs) - sum(outputs)
             fee: 7_097,
         });
+
+    let keyless = Proto::SigningInput {
+        private_keys: Vec::default(),
+        ..signing.clone()
+    };
+    let private_key = my_private_key.to_zeroizing_vec();
+    assert_sign_with_private_key(CoinType::Bitcoin, &signing, &keyless, &private_key);
 }

@@ -10,6 +10,9 @@ actual object AnySigner {
     actual external fun sign(input: ByteArray, coin: CoinType): ByteArray
 
     @JvmStatic
+    actual external fun signWithPrivateKey(input: ByteArray, coin: CoinType, key: PrivateKey): ByteArray?
+
+    @JvmStatic
     actual external fun supportsJson(coin: CoinType): Boolean
 
     @JvmStatic
