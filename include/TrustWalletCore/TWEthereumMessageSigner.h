@@ -78,8 +78,8 @@ TW_EXPORT_STATIC_METHOD
 TWData* _Nullable TWEthereumMessageSignerSignBizUserOpHash(const struct TWPrivateKey* _Nonnull privateKey, TWData* _Nonnull chainId, TWString* _Nonnull codeAddress, TWString* _Nonnull codeName, TWString* _Nonnull codeVersion, TWString* _Nonnull typeHash, TWString* _Nonnull domainSeparatorHash, TWString* _Nonnull userOpHash);
 
 /// EIP-7702 authorization: delegates the account of `privateKey` to `contractAddress`, as
-/// \TWEip7702SignAuthorization does. Unlike \TWEip7702SignAuthorization, the key is never passed as a
-/// string, and chain id 0 (an authorization valid on every chain) is refused.
+/// \TWEip7702SignAuthorization does (chain id 0, valid on every chain, is refused). Unlike
+/// \TWEip7702SignAuthorization, the key is never passed as a string.
 ///
 /// \param privateKey Non-null pointer to the private key used for signing
 /// \param chainId Non-null block of data, chain id (big endian), not zero or empty
