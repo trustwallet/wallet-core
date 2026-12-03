@@ -326,6 +326,24 @@ fn test_message_signer_sign_eip7702_authorization() {
 }
 
 #[test]
+fn test_message_signer_sign_eip7702_authorization_refuses_chain_id_zero() {
+    // Chain id 0 would make the authorization valid on every chain.
+    let signing_input = Proto::MessageSigningInput {
+        private_key: "6f96f3aa7e8052170f1864f72a9a53606ee9c0d185188266cab895512a4bcf84"
+            .decode_hex()
+            .unwrap()
+            .into(),
+        message: r#"{"chainId":"0x0","address":"0x3535353535353535353535353535353535353535","nonce":"0xabc"}"#.into(),
+        message_type: Proto::MessageType::MessageType_eip7702_authorization,
+        chain_id: None,
+    };
+
+    let output = EthMessageSigner.sign_message(&TestCoinContext::default(), signing_input);
+    assert_eq!(output.error, SigningErrorType::Error_invalid_params);
+    assert!(output.signature.is_empty());
+}
+
+#[test]
 fn test_message_signer_sign_eip7702_authorization_decimal_string() {
     test_message_signer_sign_verify(SignVerifyTestInput {
         private_key: "6f96f3aa7e8052170f1864f72a9a53606ee9c0d185188266cab895512a4bcf84",

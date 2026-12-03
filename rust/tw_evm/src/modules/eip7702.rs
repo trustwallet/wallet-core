@@ -4,7 +4,7 @@
 
 use crate::address::Address;
 use crate::message::EthMessage;
-use crate::modules::barz::error::{BarzError, BarzResult};
+use crate::modules::barz::error::BarzResult;
 use crate::transaction::authorization_list::{Authorization, SignedAuthorization};
 use std::str::FromStr;
 use tw_keypair::ecdsa::secp256k1::PrivateKey;
@@ -31,14 +31,9 @@ pub fn sign_authorization(
     nonce: &[u8],
     private_key: &str,
 ) -> BarzResult<String> {
-    let chain_id = U256::from_big_endian_slice(chain_id)?;
-    // Under EIP-7702, chain id 0 makes the authorization valid on every chain, so anyone could
-    // replay the delegation elsewhere. Refuse it (empty data also reads as 0).
-    if chain_id.is_zero() {
-        return Err(BarzError::InvalidInput);
-    }
     let authorization = Authorization {
-        chain_id,
+        // Chain id 0 (empty data reads as 0) is refused by `Authorization::hash`.
+        chain_id: U256::from_big_endian_slice(chain_id)?,
         address: Address::from_str(contract_address)?,
         nonce: U256::from_big_endian_slice(nonce)?,
     };

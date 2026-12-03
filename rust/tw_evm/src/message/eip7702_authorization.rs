@@ -2,11 +2,14 @@
 //
 // Copyright © 2017 Trust Wallet.
 
-use crate::message::{EthMessage, MessageSigningErrorKind, MessageSigningResult};
+use crate::message::{
+    EthMessage, MessageSigningError, MessageSigningErrorKind, MessageSigningResult,
+};
 use crate::rlp::list::RlpList;
 use crate::transaction::authorization_list::Authorization;
 use std::iter;
 use std::str::FromStr;
+use tw_coin_entry::error::prelude::*;
 use tw_hash::sha3::keccak256;
 use tw_hash::H256;
 
@@ -21,7 +24,15 @@ impl FromStr for Authorization {
 }
 
 impl EthMessage for Authorization {
+    /// Every path that signs an authorization hashes it here, so this is where chain id 0 is
+    /// refused: under EIP-7702 it makes the authorization valid on every chain, so anyone could
+    /// replay the delegation elsewhere.
     fn hash(&self) -> MessageSigningResult<H256> {
+        if self.chain_id.is_zero() {
+            return MessageSigningError::err(MessageSigningErrorKind::InvalidChainId)
+                .context("EIP-7702 authorization chain id must not be 0");
+        }
+
         let mut list = RlpList::new();
         list.append(&self.chain_id)
             .append(&self.address)
@@ -82,5 +93,18 @@ mod tests {
             "5f1bcde93dee4b214e60bc0e63babcc13e4fecb8a23c4098fd89844762aa012c"
         );
         assert_eq!(signature.v(), 1);
+    }
+
+    #[test]
+    fn test_pre_hash_refuses_chain_id_zero() {
+        let authorization = Authorization {
+            chain_id: U256::zero(),
+            address: Address::from_str("0xB91aaa96B138A1B1D94c9df4628187132c5F2bf1").unwrap(),
+            nonce: U256::from(1_u32),
+        };
+        assert!(matches!(
+            authorization.hash().unwrap_err().error_type(),
+            MessageSigningErrorKind::InvalidChainId
+        ));
     }
 }

@@ -58,5 +58,6 @@ fn test_sign_authorization_refuses_chain_id_zero() {
     // Chain id 0 would make the authorization valid on every chain; empty data reads as 0.
     for chain_id in [&[][..], &[0u8][..], &[0u8, 0u8][..]] {
         assert!(sign_authorization(chain_id, contract_address, &nonce[..], private_key).is_err());
+        assert!(get_authorization_hash(chain_id, contract_address, &nonce[..]).is_err());
     }
 }
