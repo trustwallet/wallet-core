@@ -11,6 +11,8 @@
 #include "memory/memzero_wrapper.h"
 #include "rust/Wrapper.h"
 
+#include <algorithm>
+
 namespace TW::internal {
 
 TWString* _Nonnull TWEthereumMessageSignerSignCommon(const struct TWPrivateKey* _Nonnull privateKey, TWString* _Nonnull message, Ethereum::MessageType msgType, Ethereum::MessageSigner::MaybeChainId chainId = std::nullopt) {
@@ -95,7 +97,13 @@ TWString* _Nullable TWEthereumMessageSignerSignEip7702Authorization(const struct
         if (!TW::Ethereum::Address::isValid(contract)) {
             return nullptr;
         }
-        const TW::Rust::TWDataWrapper chainIdRust = *static_cast<const TW::Data*>(chainId);
+        // Under EIP-7702, chain id 0 makes the authorization valid on every chain, so anyone could
+        // replay the delegation elsewhere. Refuse it, and empty data, which also reads as 0.
+        const auto& chainIdBytes = *static_cast<const TW::Data*>(chainId);
+        if (std::all_of(chainIdBytes.begin(), chainIdBytes.end(), [](auto byte) { return byte == 0; })) {
+            return nullptr;
+        }
+        const TW::Rust::TWDataWrapper chainIdRust = chainIdBytes;
         const TW::Rust::TWStringWrapper contractRust = contract;
         const TW::Rust::TWDataWrapper nonceRust = *static_cast<const TW::Data*>(nonce);
         const auto key = keyHex(privateKey);

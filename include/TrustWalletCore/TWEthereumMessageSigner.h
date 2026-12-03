@@ -79,10 +79,10 @@ TWData* _Nullable TWEthereumMessageSignerSignBizUserOpHash(const struct TWPrivat
 
 /// EIP-7702 authorization: delegates the account of `privateKey` to `contractAddress`, as
 /// \TWEip7702SignAuthorization does. Unlike \TWEip7702SignAuthorization, the key is never passed as a
-/// string.
+/// string, and chain id 0 (an authorization valid on every chain) is refused.
 ///
 /// \param privateKey Non-null pointer to the private key used for signing
-/// \param chainId Non-null block of data, chain id (big endian)
+/// \param chainId Non-null block of data, chain id (big endian), not zero or empty
 /// \param contractAddress Non-null string, address of the contract the account delegates to
 /// \param nonce Non-null block of data, account nonce (big endian)
 /// \returns the signed authorization JSON (as \TWEip7702SignAuthorization returns it), or null on
