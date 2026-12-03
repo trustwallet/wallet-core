@@ -29,7 +29,7 @@ public class AnySigner {
      * @return the SigningOutput, whose own error field must be checked as for {@link #sign}, or null
      *         if the coin is not supported, the input does not parse or it carries a private key.
      */
-    public static <T extends MessageLite> T signWithPrivateKey(MessageLite input, CoinType coin, PrivateKey key, Parser<T> parser) throws Exception {
+    public static <T extends MessageLite> T signWithPrivateKey(MessageLite input, CoinType coin, PrivateKey key, Parser<T> parser) throws Exception { // NOSONAR(java:S112): same contract as sign and plan
         byte[] outputData = nativeSignWithPrivateKey(input.toByteArray(), coin.value(), key);
         if (outputData == null) {
             return null;

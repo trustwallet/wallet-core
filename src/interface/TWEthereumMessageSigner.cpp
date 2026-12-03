@@ -62,7 +62,7 @@ static TW::ZeroizingString keyHex(const struct TWPrivateKey* _Nonnull privateKey
 TWData* _Nullable TWEthereumMessageSignerSignBizUserOpHash(const struct TWPrivateKey* _Nonnull privateKey, TWData* _Nonnull chainId, TWString* _Nonnull codeAddress, TWString* _Nonnull codeName, TWString* _Nonnull codeVersion, TWString* _Nonnull typeHash, TWString* _Nonnull domainSeparatorHash, TWString* _Nonnull userOpHash) { // NOSONAR(cpp:S107): C ABI mirrors TWBizGetEncodedHash
     try {
         // The signed hash always names the signing account itself as `sender`.
-        const TW::Rust::TWDataWrapper chainIdRust = *reinterpret_cast<const TW::Data*>(chainId);
+        const TW::Rust::TWDataWrapper chainIdRust = *static_cast<const TW::Data*>(chainId);
         const TW::Rust::TWStringWrapper codeAddressRust = TWStringUTF8Bytes(codeAddress);
         const TW::Rust::TWStringWrapper codeNameRust = TWStringUTF8Bytes(codeName);
         const TW::Rust::TWStringWrapper codeVersionRust = TWStringUTF8Bytes(codeVersion);
@@ -95,9 +95,9 @@ TWString* _Nullable TWEthereumMessageSignerSignEip7702Authorization(const struct
         if (!TW::Ethereum::Address::isValid(contract)) {
             return nullptr;
         }
-        const TW::Rust::TWDataWrapper chainIdRust = *reinterpret_cast<const TW::Data*>(chainId);
+        const TW::Rust::TWDataWrapper chainIdRust = *static_cast<const TW::Data*>(chainId);
         const TW::Rust::TWStringWrapper contractRust = contract;
-        const TW::Rust::TWDataWrapper nonceRust = *reinterpret_cast<const TW::Data*>(nonce);
+        const TW::Rust::TWDataWrapper nonceRust = *static_cast<const TW::Data*>(nonce);
         const auto key = keyHex(privateKey);
         const TW::Rust::TWStringWrapper keyRust = key.get();
         const TW::Rust::TWStringWrapper json = TW::Rust::tw_eip7702_sign_authorization(chainIdRust.get(), contractRust.get(), nonceRust.get(), keyRust.get());

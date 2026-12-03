@@ -13,7 +13,7 @@ TWData* _Nullable TWSolanaMessageSignerSignMessage(const struct TWPrivateKey* _N
         return nullptr;
     }
     try {
-        const auto& bytes = *reinterpret_cast<const TW::Data*>(message);
+        const auto& bytes = *static_cast<const TW::Data*>(message);
         const auto signature = privateKey->impl.sign(bytes, TWCurveED25519);
         if (signature.size() != 64) {
             return nullptr;

@@ -36,7 +36,7 @@ void Entry::signWithPrivateKey([[maybe_unused]] TWCoinType coin, const Data& dat
     Proto::SigningOutput output;
     try {
         output = Signer::sign(input);
-    } catch (...) {
+    } catch (...) { // NOSONAR(cpp:S2738): any failure must still wipe the injected key
         // Wipe the injected key on every path, then report no output.
         memzero(key.data(), key.size());
         return;

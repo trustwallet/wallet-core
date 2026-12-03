@@ -36,7 +36,7 @@ TWData* _Nullable TWAnySignerSignWithPrivateKey(TWData* _Nonnull input, enum TWC
     if (!TW::supportsSigningWithPrivateKey(coin)) {
         return nullptr;
     }
-    const Data& dataIn = *(reinterpret_cast<const Data*>(input));
+    const Data& dataIn = *static_cast<const Data*>(input);
     Data dataOut;
     TW::anyCoinSignWithPrivateKey(coin, dataIn, key->impl, dataOut);
     if (dataOut.empty()) {
