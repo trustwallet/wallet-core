@@ -23,7 +23,7 @@ JNIEXPORT
 jbyteArray JNICALL Java_wallet_core_java_AnySigner_nativePlan(JNIEnv *env, jclass thisClass, jbyteArray input, jint coin);
 
 JNIEXPORT
-jobject JNICALL Java_wallet_core_java_AnySigner_nativeSignWithStoredKey(JNIEnv *env, jclass thisClass, jbyteArray input, jint coin, jobject key, jstring address, jbyteArray password);
+jbyteArray JNICALL Java_wallet_core_java_AnySigner_nativeSignWithPrivateKey(JNIEnv *env, jclass thisClass, jbyteArray input, jint coin, jobject key);
 
 TW_EXTERN_C_END
 
