@@ -95,6 +95,7 @@ TWString* _Nullable TWEthereumMessageSignerSignEip7702Authorization(const struct
         if (!TW::Ethereum::Address::isValid(contract)) {
             return nullptr;
         }
+        // The Rust signer refuses chain id 0 (an authorization valid on every chain).
         const TW::Rust::TWDataWrapper chainIdRust = *static_cast<const TW::Data*>(chainId);
         const TW::Rust::TWStringWrapper contractRust = contract;
         const TW::Rust::TWDataWrapper nonceRust = *static_cast<const TW::Data*>(nonce);

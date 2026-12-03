@@ -122,4 +122,15 @@ TEST(TWSealedSignerEthereum, SignEip7702Authorization) {
     EXPECT_EQ(TWEthereumMessageSignerSignEip7702Authorization(key.get(), chainId.get(), invalidContract.get(), nonce.get()), nullptr);
 }
 
+// Chain id 0 would make the authorization valid on every chain; empty data reads as 0.
+TEST(TWSealedSignerEthereum, SignEip7702AuthorizationRefusesChainIdZero) {
+    const auto key = privateKey();
+    const auto contract = STRING("0xB91aaa96B138A1B1D94c9df4628187132c5F2bf1");
+    const auto nonce = bigEndian(1);
+
+    for (const auto& chainId : {bigEndian(0), DATA(""), DATA("0000")}) {
+        EXPECT_EQ(TWEthereumMessageSignerSignEip7702Authorization(key.get(), chainId.get(), contract.get(), nonce.get()), nullptr);
+    }
+}
+
 } // namespace TW::Ethereum::sealed_signer_tests
