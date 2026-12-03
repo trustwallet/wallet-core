@@ -62,7 +62,7 @@ impl EthMessageSigner {
         input: Proto::MessageSigningInput<'_>,
     ) -> SigningResult<CompilerProto::PreSigningOutput<'static>> {
         let msg = Self::message_from_proto(input)?;
-        let hash = msg.hash().map_err(to_signing)?.to_vec();
+        let hash = msg.signing_hash().map_err(to_signing)?.to_vec();
         Ok(CompilerProto::PreSigningOutput {
             data: Cow::Owned(hash.clone()),
             data_hash: Cow::Owned(hash),
@@ -79,7 +79,7 @@ impl EthMessageSigner {
 
         let msg = Self::message_from_proto(input)?;
 
-        let hash_to_sign = msg.hash().map_err(to_signing)?;
+        let hash_to_sign = msg.signing_hash().map_err(to_signing)?;
         let secp_sign = private_key.sign(hash_to_sign)?;
         let prepared_sign = MessageSignature::prepared(secp_sign, signature_type)?;
 
@@ -125,12 +125,9 @@ impl EthMessageSigner {
                     .into_boxed()),
             },
             Proto::MessageType::MessageType_eip7702_authorization => {
-                // Used to sign or to hash for signing, so chain id 0 is refused here. Verifying
-                // (`message_from_str`) accepts it.
-                let authorization =
-                    Authorization::from_str(&input.message).map_err(|e| to_signing(e.into()))?;
-                authorization.check_chain_id().map_err(to_signing)?;
-                Ok(authorization.into_boxed())
+                Ok(Authorization::from_str(&input.message)
+                    .map_err(|e| to_signing(e.into()))?
+                    .into_boxed())
             },
         }
     }

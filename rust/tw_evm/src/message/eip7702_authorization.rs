@@ -23,26 +23,18 @@ impl FromStr for Authorization {
     }
 }
 
-impl Authorization {
+impl EthMessage for Authorization {
     /// Refuses chain id 0: under EIP-7702 it makes the authorization valid on every chain, so
-    /// anyone could replay the delegation elsewhere. Every path that signs an authorization (or
-    /// hands its hash out to be signed) checks this; verifying one that is already signed does not.
-    pub fn check_chain_id(&self) -> MessageSigningResult<()> {
+    /// anyone could replay the delegation elsewhere. Verifying one that is already signed
+    /// (`hash`) still accepts it.
+    fn signing_hash(&self) -> MessageSigningResult<H256> {
         if self.chain_id.is_zero() {
             return MessageSigningError::err(MessageSigningErrorKind::InvalidChainId)
                 .context("EIP-7702 authorization chain id must not be 0");
         }
-        Ok(())
-    }
-
-    /// The hash to sign, see [`Authorization::check_chain_id`].
-    pub fn signing_hash(&self) -> MessageSigningResult<H256> {
-        self.check_chain_id()?;
         self.hash()
     }
-}
 
-impl EthMessage for Authorization {
     fn hash(&self) -> MessageSigningResult<H256> {
         let mut list = RlpList::new();
         list.append(&self.chain_id)

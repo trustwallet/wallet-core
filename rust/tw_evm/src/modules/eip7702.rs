@@ -3,6 +3,7 @@
 // Copyright © 2017 Trust Wallet.
 
 use crate::address::Address;
+use crate::message::EthMessage;
 use crate::modules::barz::error::BarzResult;
 use crate::transaction::authorization_list::{Authorization, SignedAuthorization};
 use std::str::FromStr;

@@ -11,7 +11,7 @@ use crate::abi::prebuild::erc721::Erc721;
 use crate::abi::prebuild::ExecuteArgs;
 use crate::address::{Address, EvmAddress};
 use crate::evm_context::EvmContext;
-use crate::message::to_signing;
+use crate::message::{to_signing, EthMessage};
 use crate::transaction::access_list::{Access, AccessList};
 use crate::transaction::authorization_list::{
     Authorization, AuthorizationList, SignedAuthorization,
