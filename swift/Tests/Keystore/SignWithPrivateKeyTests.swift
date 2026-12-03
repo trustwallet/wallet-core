@@ -13,7 +13,7 @@ class SignWithPrivateKeyTests: XCTestCase {
 
     // The default key of `coin`, as a handle that stays inside WalletCore.
     func makeKey(_ coin: CoinType) -> PrivateKey {
-        HDWallet(mnemonic: mnemonic, passphrase: "")!.getKeyForCoin(coin: coin)
+        HDWallet(mnemonic: mnemonic, passphrase: "")!.getKeyForCoin(coin: coin)!
     }
 
     // MARK: - Transactions
