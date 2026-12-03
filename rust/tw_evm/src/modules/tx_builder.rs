@@ -11,7 +11,7 @@ use crate::abi::prebuild::erc721::Erc721;
 use crate::abi::prebuild::ExecuteArgs;
 use crate::address::{Address, EvmAddress};
 use crate::evm_context::EvmContext;
-use crate::message::{to_signing, EthMessage};
+use crate::message::to_signing;
 use crate::transaction::access_list::{Access, AccessList};
 use crate::transaction::authorization_list::{
     Authorization, AuthorizationList, SignedAuthorization,
@@ -720,7 +720,7 @@ impl<Context: EvmContext> TxBuilder<Context> {
                     nonce: nonce + 1,
                 };
 
-                let pre_hash = authorization.hash().map_err(to_signing)?;
+                let pre_hash = authorization.signing_hash().map_err(to_signing)?;
                 let signature = signer_key.sign(pre_hash)?;
 
                 (authorization, signature)

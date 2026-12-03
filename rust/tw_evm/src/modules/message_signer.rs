@@ -125,9 +125,12 @@ impl EthMessageSigner {
                     .into_boxed()),
             },
             Proto::MessageType::MessageType_eip7702_authorization => {
-                Ok(Authorization::from_str(&input.message)
-                    .map_err(|e| to_signing(e.into()))?
-                    .into_boxed())
+                // Used to sign or to hash for signing, so chain id 0 is refused here. Verifying
+                // (`message_from_str`) accepts it.
+                let authorization =
+                    Authorization::from_str(&input.message).map_err(|e| to_signing(e.into()))?;
+                authorization.check_chain_id().map_err(to_signing)?;
+                Ok(authorization.into_boxed())
             },
         }
     }

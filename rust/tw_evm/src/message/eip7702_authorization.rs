@@ -23,16 +23,27 @@ impl FromStr for Authorization {
     }
 }
 
-impl EthMessage for Authorization {
-    /// Every path that signs an authorization hashes it here, so this is where chain id 0 is
-    /// refused: under EIP-7702 it makes the authorization valid on every chain, so anyone could
-    /// replay the delegation elsewhere.
-    fn hash(&self) -> MessageSigningResult<H256> {
+impl Authorization {
+    /// Refuses chain id 0: under EIP-7702 it makes the authorization valid on every chain, so
+    /// anyone could replay the delegation elsewhere. Every path that signs an authorization (or
+    /// hands its hash out to be signed) checks this; verifying one that is already signed does not.
+    pub fn check_chain_id(&self) -> MessageSigningResult<()> {
         if self.chain_id.is_zero() {
             return MessageSigningError::err(MessageSigningErrorKind::InvalidChainId)
                 .context("EIP-7702 authorization chain id must not be 0");
         }
+        Ok(())
+    }
 
+    /// The hash to sign, see [`Authorization::check_chain_id`].
+    pub fn signing_hash(&self) -> MessageSigningResult<H256> {
+        self.check_chain_id()?;
+        self.hash()
+    }
+}
+
+impl EthMessage for Authorization {
+    fn hash(&self) -> MessageSigningResult<H256> {
         let mut list = RlpList::new();
         list.append(&self.chain_id)
             .append(&self.address)
@@ -96,15 +107,17 @@ mod tests {
     }
 
     #[test]
-    fn test_pre_hash_refuses_chain_id_zero() {
+    fn test_signing_hash_refuses_chain_id_zero() {
         let authorization = Authorization {
             chain_id: U256::zero(),
             address: Address::from_str("0xB91aaa96B138A1B1D94c9df4628187132c5F2bf1").unwrap(),
             nonce: U256::from(1_u32),
         };
         assert!(matches!(
-            authorization.hash().unwrap_err().error_type(),
+            authorization.signing_hash().unwrap_err().error_type(),
             MessageSigningErrorKind::InvalidChainId
         ));
+        // Hashing alone (as verification does) still works.
+        assert!(authorization.hash().is_ok());
     }
 }

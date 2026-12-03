@@ -3,7 +3,6 @@
 // Copyright © 2017 Trust Wallet.
 
 use crate::address::Address;
-use crate::message::EthMessage;
 use crate::modules::barz::error::BarzResult;
 use crate::transaction::authorization_list::{Authorization, SignedAuthorization};
 use std::str::FromStr;
@@ -22,7 +21,7 @@ pub fn get_authorization_hash(
         nonce: U256::from_big_endian_slice(nonce)?,
     };
 
-    Ok(authorization.hash()?.to_vec())
+    Ok(authorization.signing_hash()?.to_vec())
 }
 
 pub fn sign_authorization(
@@ -32,12 +31,12 @@ pub fn sign_authorization(
     private_key: &str,
 ) -> BarzResult<String> {
     let authorization = Authorization {
-        // Chain id 0 (empty data reads as 0) is refused by `Authorization::hash`.
+        // Chain id 0 (empty data reads as 0) is refused by `Authorization::signing_hash`.
         chain_id: U256::from_big_endian_slice(chain_id)?,
         address: Address::from_str(contract_address)?,
         nonce: U256::from_big_endian_slice(nonce)?,
     };
-    let authorization_hash = authorization.hash()?;
+    let authorization_hash = authorization.signing_hash()?;
     let private_key = PrivateKey::try_from(private_key)?;
     let signature = private_key.sign(authorization_hash)?;
 
