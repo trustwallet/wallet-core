@@ -7,7 +7,7 @@ use crate::context::ZcashContext;
 use std::str::FromStr;
 use tw_bitcoin::modules::compiler::BitcoinCompiler;
 use tw_bitcoin::modules::planner::BitcoinPlanner;
-use tw_bitcoin::modules::signer::BitcoinSigner;
+use tw_bitcoin::modules::signer::{set_private_key, BitcoinSigner};
 use tw_coin_entry::coin_context::CoinContext;
 use tw_coin_entry::coin_entry::{CoinEntry, PublicKeyBytes, SignatureBytes};
 use tw_coin_entry::derivation::Derivation;
@@ -70,6 +70,15 @@ impl CoinEntry for ZcashEntry {
     #[inline]
     fn sign(&self, coin: &dyn CoinContext, input: Self::SigningInput<'_>) -> Self::SigningOutput {
         BitcoinSigner::<ZcashContext>::sign(coin, &input)
+    }
+
+    #[inline]
+    fn set_private_key<'a>(
+        &self,
+        input: &mut Self::SigningInput<'a>,
+        private_key: &'a [u8],
+    ) -> SigningResult<()> {
+        set_private_key(input, private_key)
     }
 
     #[inline]

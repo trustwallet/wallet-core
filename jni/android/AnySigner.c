@@ -41,3 +41,20 @@ jbyteArray JNICALL Java_wallet_core_java_AnySigner_nativePlan(JNIEnv *env, jclas
     TWDataDelete(inputData);
     return resultData;
 }
+
+jbyteArray JNICALL Java_wallet_core_java_AnySigner_nativeSignWithPrivateKey(JNIEnv *env, jclass thisClass, jbyteArray input, jint coin, jobject key) {
+    JNI_CHECK_NULL_AND_RETURN_NULL(env, input, "input");
+    JNI_CHECK_NULL_AND_RETURN_NULL(env, key, "key");
+    jclass keyClass = (*env)->GetObjectClass(env, key);
+    jfieldID keyHandleFieldID = (*env)->GetFieldID(env, keyClass, "nativeHandle", "J");
+    struct TWPrivateKey *keyInstance = (struct TWPrivateKey *) (*env)->GetLongField(env, key, keyHandleFieldID);
+    (*env)->DeleteLocalRef(env, keyClass);
+
+    TWData *inputData = TWDataCreateWithJByteArray(env, input);
+    TWData *outputData = TWAnySignerSignWithPrivateKey(inputData, coin, keyInstance);
+    TWDataDelete(inputData);
+    if (outputData == NULL) {
+        return NULL;
+    }
+    return TWDataJByteArray(outputData, env);
+}

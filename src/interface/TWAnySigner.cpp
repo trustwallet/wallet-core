@@ -31,3 +31,16 @@ TWData* _Nonnull TWAnySignerPlan(TWData* _Nonnull data, enum TWCoinType coin) {
     TW::anyCoinPlan(coin, dataIn, dataOut);
     return TWDataCreateWithBytes(dataOut.data(), dataOut.size());
 }
+
+TWData* _Nullable TWAnySignerSignWithPrivateKey(TWData* _Nonnull input, enum TWCoinType coin, const struct TWPrivateKey* _Nonnull key) {
+    if (!TW::supportsSigningWithPrivateKey(coin)) {
+        return nullptr;
+    }
+    const Data& dataIn = *static_cast<const Data*>(input);
+    Data dataOut;
+    TW::anyCoinSignWithPrivateKey(coin, dataIn, key->impl, dataOut);
+    if (dataOut.empty()) {
+        return nullptr;
+    }
+    return TWDataCreateWithBytes(dataOut.data(), dataOut.size());
+}

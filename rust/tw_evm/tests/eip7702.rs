@@ -48,3 +48,16 @@ fn test_sign_authorization() {
         "0x5f1bcde93dee4b214e60bc0e63babcc13e4fecb8a23c4098fd89844762aa012c"
     );
 }
+
+#[test]
+fn test_sign_authorization_refuses_chain_id_zero() {
+    let contract_address = "0xB91aaa96B138A1B1D94c9df4628187132c5F2bf1";
+    let nonce = U256::from(1u64).to_big_endian_compact();
+    let private_key = "0x947dd69af402e7f48da1b845dfc1df6be593d01a0d8274bd03ec56712e7164e8";
+
+    // Chain id 0 would make the authorization valid on every chain; empty data reads as 0.
+    for chain_id in [&[][..], &[0u8][..], &[0u8, 0u8][..]] {
+        assert!(sign_authorization(chain_id, contract_address, &nonce[..], private_key).is_err());
+        assert!(get_authorization_hash(chain_id, contract_address, &nonce[..]).is_err());
+    }
+}

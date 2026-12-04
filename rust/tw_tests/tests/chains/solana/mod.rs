@@ -10,5 +10,6 @@ mod solana_offchain_message_sign;
 mod solana_sign;
 mod solana_transaction;
 mod solana_transaction_ffi;
+mod solana_transaction_message_ffi;
 mod solana_transaction_util;
 mod solana_wallet_connect;

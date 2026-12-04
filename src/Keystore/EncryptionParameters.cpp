@@ -214,6 +214,7 @@ Data EncryptedPayload::decrypt(const Data& password) const {
     // Even though the cipher params should have been validated in `EncryptedPayload` constructor,
     // double check them here.
     if (params.cipherParams.validate().has_value()) {
+        memzero(derivedKey.data(), derivedKey.size());
         throw DecryptionError::invalidCipher;
     }
     assert(params.cipherParams.iv.size() == gBlockSize);

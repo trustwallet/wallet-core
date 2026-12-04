@@ -96,6 +96,18 @@ pub trait CoinEntry {
     /// Signs a transaction declared as the given `input`.
     fn sign(&self, coin: &dyn CoinContext, input: Self::SigningInput<'_>) -> Self::SigningOutput;
 
+    /// Sets `private_key` as the key that signs `input`, for signing with a key the caller never
+    /// holds (e.g. one decrypted from a StoredKey). Fails if `input` already carries a private key,
+    /// so the given key is the only one that signs. Not supported unless a chain implements it.
+    #[inline]
+    fn set_private_key<'a>(
+        &self,
+        _input: &mut Self::SigningInput<'a>,
+        _private_key: &'a [u8],
+    ) -> SigningResult<()> {
+        SigningError::err(SigningErrorType::Error_not_supported)
+    }
+
     /// Returns hash(es) for signing, needed for external signing.
     fn preimage_hashes(
         &self,

@@ -12,6 +12,25 @@ use tw_memory::ffi::{Nonnull, NullableMut, RawPtrTrait};
 use tw_misc::try_or_else;
 use tw_solana::modules::utils::SolanaTransaction;
 
+/// Whether the bytes are exactly a Solana transaction message: a complete legacy or v0 message
+/// whose header and indexes are consistent, with no bytes before or after it. Signing such bytes
+/// as an arbitrary message would produce a signature a validator accepts for that transaction,
+/// so a message signer should refuse them.
+///
+/// \param message *non-null* byte array, the bytes to check.
+/// \return true if the bytes are a transaction message. Also true if `message` cannot be read,
+///         so that a caller refusing transaction messages fails closed.
+#[tw_ffi(ty = static_function, class = TWSolanaTransaction, name = IsTransactionMessage)]
+#[no_mangle]
+pub unsafe extern "C" fn tw_solana_transaction_is_transaction_message(
+    message: Nonnull<TWData>,
+) -> bool {
+    match TWData::from_ptr_as_ref(message) {
+        Some(message) => SolanaTransaction::is_transaction_message(message.as_slice()),
+        None => true,
+    }
+}
+
 /// Decode Solana transaction, update the recent blockhash and re-sign the transaction.
 ///
 /// # Warning

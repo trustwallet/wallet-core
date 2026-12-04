@@ -61,6 +61,35 @@ TWString* _Nonnull TWEthereumMessageSignerSignMessageImmutableX(const struct TWP
 TW_EXPORT_STATIC_METHOD
 TWString* _Nonnull TWEthereumMessageSignerSignMessageEip155(const struct TWPrivateKey* _Nonnull privateKey, TWString* _Nonnull message, int chainId);
 
+/// Biz smart-account signature: signs the hash of \TWBizGetEncodedHash computed with `sender` = the
+/// Ethereum address of `privateKey`, as \TWBizGetSignedHash does, so the signature can only authorize
+/// operations of that account itself. Unlike \TWBizGetSignedHash, the key is never passed as a string.
+///
+/// \param privateKey Non-null pointer to the private key used for signing
+/// \param chainId Non-null block of data, chain id (big endian)
+/// \param codeAddress Non-null string, Biz contract address
+/// \param codeName Non-null string, Biz contract name
+/// \param codeVersion Non-null string, Biz contract version
+/// \param typeHash Non-null string, type hash
+/// \param domainSeparatorHash Non-null string, domain separator hash
+/// \param userOpHash Non-null string, hash to wrap (UserOperation hash or EIP-712 hash)
+/// \returns the 65-byte signature r || s || v (v = 27/28), or null on invalid input.
+TW_EXPORT_STATIC_METHOD
+TWData* _Nullable TWEthereumMessageSignerSignBizUserOpHash(const struct TWPrivateKey* _Nonnull privateKey, TWData* _Nonnull chainId, TWString* _Nonnull codeAddress, TWString* _Nonnull codeName, TWString* _Nonnull codeVersion, TWString* _Nonnull typeHash, TWString* _Nonnull domainSeparatorHash, TWString* _Nonnull userOpHash);
+
+/// EIP-7702 authorization: delegates the account of `privateKey` to `contractAddress`, as
+/// \TWEip7702SignAuthorization does (chain id 0, valid on every chain, is refused). Unlike
+/// \TWEip7702SignAuthorization, the key is never passed as a string.
+///
+/// \param privateKey Non-null pointer to the private key used for signing
+/// \param chainId Non-null block of data, chain id (big endian), not zero or empty
+/// \param contractAddress Non-null string, address of the contract the account delegates to
+/// \param nonce Non-null block of data, account nonce (big endian)
+/// \returns the signed authorization JSON (as \TWEip7702SignAuthorization returns it), or null on
+///          invalid input.
+TW_EXPORT_STATIC_METHOD
+TWString* _Nullable TWEthereumMessageSignerSignEip7702Authorization(const struct TWPrivateKey* _Nonnull privateKey, TWData* _Nonnull chainId, TWString* _Nonnull contractAddress, TWData* _Nonnull nonce);
+
 /// Verify signature for a message.
 ///
 /// \param pubKey: pubKey that will verify and recover the message from the signature
