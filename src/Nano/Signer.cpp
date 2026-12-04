@@ -9,6 +9,7 @@
 #include "../uint256.h"
 
 #include <algorithm>
+#include <limits>
 #include <nlohmann/json.hpp>
 #include <google/protobuf/util/json_util.h>
 
@@ -73,6 +74,25 @@ std::array<byte, 32> linkFromInput(const Proto::SigningInput& input, bool emptyP
     return link;
 }
 
+// The balance is a decimal raw amount, read the way the node reads it: digits only, no leading zero, at most
+// 2^128 - 1. Constructing uint128_t from the string would read "010" as octal and "0x10" as hex, and wrap "-1"
+// and values above 2^128 - 1, so the block hash would commit to a different balance than the one in the JSON.
+uint128_t balanceFromInput(const Proto::SigningInput& input) {
+    const auto& text = input.balance();
+    const bool digitsOnly = std::all_of(text.begin(), text.end(), [](char c) { return c >= '0' && c <= '9'; });
+    if (text.empty() || text.size() > 39 || !digitsOnly || (text.size() > 1 && text.front() == '0')) {
+        throw std::invalid_argument("Invalid balance");
+    }
+    uint256_t value = 0;
+    for (const char c : text) {
+        value = value * 10 + (c - '0');
+    }
+    if (value > uint256_t(std::numeric_limits<uint128_t>::max())) {
+        throw std::invalid_argument("Invalid balance");
+    }
+    return uint128_t(value);
+}
+
 std::array<byte, 32> hashBlockData(const PublicKey& publicKey, const Proto::SigningInput& input) {
     std::array<byte, 32> parentHash = previousFromInput(input);
     bool emptyParentHash = std::all_of(parentHash.begin(), parentHash.end(), [](auto b) { return b == 0; });
@@ -81,12 +101,7 @@ std::array<byte, 32> hashBlockData(const PublicKey& publicKey, const Proto::Sign
     auto repAddress = Address(input.representative());
     std::copy_n(repAddress.bytes.begin(), repPublicKey.size(), repPublicKey.begin());
 
-    uint128_t balance_uint;
-    try {
-        balance_uint = uint128_t(input.balance());
-    } catch (const std::runtime_error&) {
-        throw std::invalid_argument("Invalid balance");
-    }
+    const uint128_t balance_uint = balanceFromInput(input);
     bool zeroBalance = balance_uint == uint128_t(0);
     std::array<byte, 16> balance = store(balance_uint);
     if (emptyParentHash && zeroBalance) {
