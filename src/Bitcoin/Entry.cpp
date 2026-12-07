@@ -164,6 +164,10 @@ void Entry::sign([[maybe_unused]] TWCoinType coin, const Data& dataIn, Data& dat
     signTemplate<Signer, Proto::SigningInput, Proto::SigningOutput>(dataIn, dataOut);
 }
 
+void Entry::signWithPrivateKey(TWCoinType coin, const Data& dataIn, const PrivateKey& privateKey, Data& dataOut) const {
+    Signer::signWithPrivateKey<Proto::SigningOutput>(coin, dataIn, privateKey, dataOut);
+}
+
 void Entry::plan([[maybe_unused]] TWCoinType coin, const Data& dataIn, Data& dataOut) const {
     planTemplate<Signer, Proto::SigningInput, Proto::TransactionPlan>(dataIn, dataOut);
 }

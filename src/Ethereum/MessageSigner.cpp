@@ -5,6 +5,7 @@
 #include "MessageSigner.h"
 #include <proto/Ethereum.pb.h>
 #include <proto/TransactionCompiler.pb.h>
+#include "memory/memzero_wrapper.h"
 #include "rust/Wrapper.h"
 #include "TrustWalletCore/TWCoinType.h"
 
@@ -20,7 +21,14 @@ std::string signMessageRust(const PrivateKey& privateKey, const std::string& mes
         input.mutable_chain_id()->set_chain_id(static_cast<uint64_t>(chainId.value()));
     }
 
-    Rust::TWDataWrapper inputData(data(input.SerializeAsString()));
+    // The input carries the key: serialize it straight into a buffer that is wiped, then wipe the key
+    // field. The Rust copy (`TWData`) is wiped when it is dropped.
+    ZeroizingData serialized(Data(input.ByteSizeLong()));
+    input.SerializeToArray(serialized.get().data(), static_cast<int>(serialized.get().size()));
+    auto* key = input.mutable_private_key();
+    memzero(key->data(), key->size());
+
+    Rust::TWDataWrapper inputData(serialized.get());
     Rust::TWDataWrapper outputPtr = Rust::tw_message_signer_sign(TWCoinTypeEthereum, inputData.get());
 
     auto outputData = outputPtr.toDataOrDefault();

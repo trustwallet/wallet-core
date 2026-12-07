@@ -5,6 +5,7 @@
 #![allow(clippy::missing_safety_doc)]
 
 use std::ffi::{c_char, CString};
+use zeroize::Zeroize;
 
 pub mod c_byte_array;
 pub mod c_byte_array_ref;
@@ -17,8 +18,11 @@ pub mod tw_string;
 /// \param ptr *non-null* C-compatible, nul-terminated string.
 #[no_mangle]
 pub unsafe extern "C" fn free_string(ptr: *const c_char) {
-    // Take the ownership back to rust and drop the owner.
-    let _ = CString::from_raw(ptr as *mut _);
+    // Take the ownership back to rust, and wipe the string before it is freed: it may hold a secret
+    // (for example a hex-encoded private key from `encode_hex`).
+    CString::from_raw(ptr as *mut _)
+        .into_bytes_with_nul()
+        .zeroize();
 }
 
 pub trait RawPtrTrait: Sized {
