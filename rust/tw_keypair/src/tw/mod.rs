@@ -24,6 +24,7 @@ pub enum Curve {
     Nist256p1 = 4,
     /// Cardano blockchain specific `ed25519` extended key.
     Ed25519ExtendedCardano = 5,
+    /// Not supported anymore, kept for ABI stability.
     Starkex = 6,
     Schnorr = 7,
 }
@@ -68,6 +69,7 @@ pub enum PublicKeyType {
     /// Cardano blockchain specific extended public key.
     #[serde(rename = "ed25519Cardano")]
     Ed25519ExtendedCardano = 7,
+    /// Not supported anymore, kept for ABI stability.
     #[serde(rename = "starkex")]
     Starkex = 8,
     #[serde(rename = "schnorr")]
