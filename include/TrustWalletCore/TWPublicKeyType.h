@@ -19,7 +19,7 @@ enum TWPublicKeyType {
     TWPublicKeyTypeED25519Blake2b = 5,
     TWPublicKeyTypeCURVE25519 = 6,
     TWPublicKeyTypeED25519Cardano = 7,
-    TWPublicKeyTypeStarkex = 8, // Not supported anymore, kept for ABI stability.
+    // The value 8 was used by the removed `TWPublicKeyTypeStarkex`, do not reuse it.
 };
 
 TW_EXTERN_C_END

@@ -17,8 +17,8 @@ enum TWCurve {
     TWCurveCurve25519             /* "curve25519" */,
     TWCurveNIST256p1              /* "nist256p1" */,
     TWCurveED25519ExtendedCardano /* "ed25519-cardano-seed" */,
-    TWCurveStarkex                /* "starkex", not supported anymore, kept for ABI stability */,
-    TWCurveNone
+    // The value 6 was used by the removed `TWCurveStarkex`, so `TWCurveNone` keeps its value.
+    TWCurveNone = 7
 };
 
 TW_EXTERN_C_END

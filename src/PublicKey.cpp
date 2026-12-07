@@ -115,10 +115,6 @@ PublicKey::PublicKey(const Data& data, enum TWPublicKeyType type)
         bytes.reserve(cardanoKeySize);
         std::copy(std::begin(data), std::end(data), std::back_inserter(bytes));
         break;
-    case TWPublicKeyTypeStarkex:
-        // Not supported anymore: the enum value is kept for ABI stability.
-        // Already rejected by `isValid()` above.
-        break;
     }
 }
 

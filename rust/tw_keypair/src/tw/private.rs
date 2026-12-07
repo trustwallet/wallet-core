@@ -89,8 +89,6 @@ impl PrivateKey {
                 ed25519::cardano::ExtendedPrivateKey::try_from(&bytes[Self::EXTENDED_CARDANO_RANGE])
                     .is_ok()
             },
-            // `Starkex` is not supported anymore: the enum value is kept for ABI stability.
-            Curve::Starkex => false,
             Curve::Schnorr => schnorr::PrivateKey::try_from(&bytes[Self::KEY_RANGE]).is_ok(),
         }
     }
@@ -115,7 +113,6 @@ impl PrivateKey {
             Curve::Ed25519ExtendedCardano => {
                 sign_impl(self.to_ed25519_extended_cardano()?, message)
             },
-            Curve::Starkex => Err(KeyPairError::SigningError),
             Curve::Schnorr => sign_impl(self.to_schnorr_privkey()?, message),
         }
     }
@@ -161,8 +158,6 @@ impl PrivateKey {
                 let privkey = self.to_schnorr_privkey()?;
                 Ok(PublicKey::Schnorr(privkey.public()))
             },
-            // `Starkex` is not supported anymore: the enum value is kept for ABI stability.
-            PublicKeyType::Starkex => Err(KeyPairError::InvalidPublicKey),
         }
     }
 

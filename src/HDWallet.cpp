@@ -400,7 +400,6 @@ const char* curveName(TWCurve curve) {
         return NIST256P1_NAME;
     case TWCurveCurve25519:
         return CURVE25519_NAME;
-    case TWCurveStarkex: // Not supported anymore: the enum value is kept for ABI stability.
     case TWCurveNone:
     default:
         return "";

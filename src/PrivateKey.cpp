@@ -220,10 +220,6 @@ PublicKey PrivateKey::getPublicKey(TWPublicKeyType type) const {
         break;
     }
 
-    case TWPublicKeyTypeStarkex:
-        // Not supported anymore: the enum value is kept for ABI stability.
-        // `result` stays empty, so the `PublicKey` constructor below rejects it.
-        break;
     }
     return PublicKey(result, type);
 }
@@ -274,7 +270,6 @@ Data PrivateKey::sign(const Data& digest, TWCurve curve) const {
             result.resize(65);
             success = ecdsa_sign_digest_checked(&nist256p1, bytes.data(), digest.data(), digest.size(), result.data(), result.data() + 64, nullptr) == 0;
         } break;
-    case TWCurveStarkex: // Not supported anymore: the enum value is kept for ABI stability.
     case TWCurveNone:
     default:
         break;
