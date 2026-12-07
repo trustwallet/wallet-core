@@ -65,6 +65,39 @@ describe("Ethereum", () => {
     );
   });
 
+  it("test signing transfer tx with a PrivateKey handle", () => {
+    const { HexCoding, AnySigner, CoinType, PrivateKey } = globalThis.core;
+    const input = TW.Ethereum.Proto.SigningInput.create({
+      toAddress: "0x3535353535353535353535353535353535353535",
+      chainId: Buffer.from("01", "hex"),
+      nonce: Buffer.from("09", "hex"),
+      gasPrice: Buffer.from("04a817c800", "hex"),
+      gasLimit: Buffer.from("5208", "hex"),
+      transaction: TW.Ethereum.Proto.Transaction.create({
+        transfer: TW.Ethereum.Proto.Transaction.Transfer.create({
+          amount: Buffer.from("0de0b6b3a7640000", "hex"),
+        }),
+      }),
+    });
+    const encoded = TW.Ethereum.Proto.SigningInput.encode(input).finish();
+    const key = PrivateKey.createWithData(
+      HexCoding.decode("4646464646464646464646464646464646464646464646464646464646464646")
+    );
+
+    // Same transaction as "test signing transfer tx", with the key passed as a handle.
+    const outputData = AnySigner.signWithPrivateKey(encoded, CoinType.ethereum, key);
+    assert.isNotNull(outputData);
+    const output = TW.Ethereum.Proto.SigningOutput.decode(outputData!);
+    assert.equal(
+      HexCoding.encode(output.encoded),
+      "0xf86c098504a817c800825208943535353535353535353535353535353535353535880de0b6b3a76400008025a028ef61340bd939bc2195fe537567866003e1a15d3c71ff63e1590620aa636276a067cbe9d8997f761aecb703304b3800ccf555c9f3dc64214b297fb1966a3b6d83"
+    );
+
+    // Refused for a coin without support.
+    assert.isNull(AnySigner.signWithPrivateKey(encoded, CoinType.cosmos, key));
+    key.delete();
+  });
+
   it("test signing eip1559 erc20 transfer tx", () => {
     const { HexCoding, AnySigner, CoinType } = globalThis.core;;
 
@@ -162,5 +195,11 @@ describe("Ethereum", () => {
     assert.equal(HexCoding.encode(signature), "0x4355c47d63924e8a72e509b65029052eb6c299d53a04e167c5775fd466751c9d07299936d304c153f6443dfa05f40ff007d72911b6f72307f996231605b9156201");
 
     key.delete();
+  });
+
+  it("test function signature of an invalid ABI is null", () => {
+    const { EthereumAbi } = globalThis.core;
+
+    assert.isNull(EthereumAbi.getFunctionSignature("not an abi"));
   });
 });

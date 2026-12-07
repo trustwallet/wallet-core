@@ -55,6 +55,14 @@ public:
     // Signing
     virtual void sign(TWCoinType coin, const Data& dataIn, Data& dataOut) const = 0;
     virtual bool supportsJSONSigning() const { return false; }
+    /// Whether `signWithPrivateKey` is implemented for this coin.
+    virtual bool supportsSigningWithPrivateKey() const { return false; }
+    /// Signs `dataIn`, a SigningInput that carries no private key, with `privateKey` as its only key.
+    /// Leaves `dataOut` empty if the input does not parse or already carries a private key; otherwise
+    /// `dataOut` is the SigningOutput, as `sign` returns it.
+    virtual void signWithPrivateKey([[maybe_unused]] TWCoinType coin, [[maybe_unused]] const Data& dataIn, [[maybe_unused]] const PrivateKey& privateKey, [[maybe_unused]] Data& dataOut) const {
+        // Not supported unless a coin overrides it (see `supportsSigningWithPrivateKey`).
+    }
     // It is optional, Signing JSON input with private key
     virtual std::string signJSON([[maybe_unused]] TWCoinType coin, [[maybe_unused]] const std::string& json, [[maybe_unused]] const Data& key) const { return ""; }
     // Planning, for UTXO chains, in preparation for signing

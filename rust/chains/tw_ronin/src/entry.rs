@@ -74,6 +74,15 @@ impl CoinEntry for RoninEntry {
     }
 
     #[inline]
+    fn set_private_key<'a>(
+        &self,
+        input: &mut Self::SigningInput<'a>,
+        private_key: &'a [u8],
+    ) -> SigningResult<()> {
+        Signer::<RoninContext>::set_private_key(input, private_key)
+    }
+
+    #[inline]
     fn preimage_hashes(
         &self,
         _coin: &dyn CoinContext,

@@ -55,6 +55,20 @@ std::string getTestTempDir(void);
             auto outputTWData = WRAPD(TWAnySignerSign(inputTWData.get(), coin));\
             output.ParseFromArray(TWDataBytes(outputTWData.get()), static_cast<int>(TWDataSize(outputTWData.get())));\
         }
+/// Signs `input` with `privateKey` (a TWPrivateKey*) through TWAnySignerSignWithPrivateKey and parses
+/// the output into `output`; sets `refused` if the signer returned null (unsupported coin, an input
+/// that does not parse or carries a key).
+#define ANY_SIGN_WITH_PRIVATE_KEY(input, coin, privateKey) \
+        {\
+            auto inputData = input.SerializeAsString();\
+            auto inputTWData = WRAPD(TWDataCreateWithBytes((const uint8_t *)inputData.data(), inputData.size()));\
+            TWData* outputTWData = TWAnySignerSignWithPrivateKey(inputTWData.get(), coin, privateKey);\
+            refused = outputTWData == nullptr;\
+            if (!refused) {\
+                output.ParseFromArray(TWDataBytes(outputTWData), static_cast<int>(TWDataSize(outputTWData)));\
+                TWDataDelete(outputTWData);\
+            }\
+        }
 #define ANY_PLAN(input, output, coin) \
         {\
             auto inputData = input.SerializeAsString();\

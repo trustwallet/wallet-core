@@ -16,6 +16,13 @@ actual object AnySigner {
         return result
     }
 
+    actual fun signWithPrivateKey(input: ByteArray, coin: CoinType, key: PrivateKey): ByteArray? {
+        val inputData = TWDataCreateWithBytes(input.toUByteArray().toCValues(), input.size.toULong())
+        val result = TWAnySignerSignWithPrivateKey(inputData, coin.value, key.pointer).readTwBytes()
+        TWDataDelete(inputData)
+        return result
+    }
+
     actual fun supportsJson(coin: CoinType): Boolean =
         TWAnySignerSupportsJSON(coin.value)
 

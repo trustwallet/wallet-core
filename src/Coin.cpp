@@ -330,6 +330,18 @@ bool TW::supportsJSONSigning(TWCoinType coinType) {
     return dispatcher->supportsJSONSigning();
 }
 
+bool TW::supportsSigningWithPrivateKey(TWCoinType coinType) {
+    const auto* dispatcher = coinDispatcher(coinType);
+    assert(dispatcher != nullptr);
+    return dispatcher->supportsSigningWithPrivateKey();
+}
+
+void TW::anyCoinSignWithPrivateKey(TWCoinType coinType, const Data& dataIn, const PrivateKey& privateKey, Data& dataOut) {
+    const auto* dispatcher = coinDispatcher(coinType);
+    assert(dispatcher != nullptr);
+    dispatcher->signWithPrivateKey(coinType, dataIn, privateKey, dataOut);
+}
+
 void TW::anyCoinPlan(TWCoinType coinType, const Data& dataIn, Data& dataOut) {
     auto* dispatcher = coinDispatcher(coinType);
     assert(dispatcher != nullptr);
@@ -462,4 +474,8 @@ TWString* _Nonnull TWCoinTypeConfigurationGetID(enum TWCoinType coin) {
 
 TWString* _Nonnull TWCoinTypeConfigurationGetName(enum TWCoinType coin) {
     return TWStringCreateWithUTF8Bytes(getCoinInfo(coin).name);
+}
+
+TWString* _Nonnull TWCoinTypeConfigurationGetNativeTokenName(enum TWCoinType coin) {
+    return TWStringCreateWithUTF8Bytes(getCoinInfo(coin).nativeTokenName);
 }
