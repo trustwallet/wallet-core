@@ -26,8 +26,7 @@ struct TWStoredKey* _Nullable TWStoredKeyLoad(TWString* _Nonnull path) {
 
 struct TWStoredKey* _Nonnull TWStoredKeyCreateLevelAndEncryption(TWString* _Nonnull name, TWData* _Nonnull password, enum TWStoredKeyEncryptionLevel encryptionLevel, enum TWStoredKeyEncryption encryption) {
     const auto& nameString = *reinterpret_cast<const std::string*>(name);
-    const auto passwordHolder = TW::ZeroizingData(TW::data(TWDataBytes(password), TWDataSize(password)));
-    const auto& passwordData = passwordHolder.get();
+    const auto& passwordData = *static_cast<const TW::Data*>(password); // no copy of the password to wipe
     return new TWStoredKey{ KeyStore::StoredKey::createWithMnemonicRandom(nameString, passwordData, encryptionLevel, encryption) };
 }
 
@@ -51,8 +50,7 @@ struct TWStoredKey* _Nullable TWStoredKeyImportPrivateKeyWithEncryption(TWData* 
     try {
         const auto& privateKeyData = *reinterpret_cast<const TW::Data*>(privateKey);
         const auto& nameString = *reinterpret_cast<const std::string*>(name);
-        const auto passwordHolder = TW::ZeroizingData(TW::data(TWDataBytes(password), TWDataSize(password)));
-        const auto& passwordData = passwordHolder.get();
+        const auto& passwordData = *static_cast<const TW::Data*>(password); // no copy of the password to wipe
         return new TWStoredKey{ KeyStore::StoredKey::createWithPrivateKeyAddDefaultAddress(nameString, passwordData, coin, privateKeyData, encryption) };
     } catch (...) {
         return nullptr;
@@ -70,8 +68,7 @@ struct TWStoredKey* _Nullable TWStoredKeyImportPrivateKeyWithEncryptionAndDeriva
     try {
         const auto& privateKeyData = *reinterpret_cast<const TW::Data*>(privateKey);
         const auto& nameString = *reinterpret_cast<const std::string*>(name);
-        const auto passwordHolder = TW::ZeroizingData(TW::data(TWDataBytes(password), TWDataSize(password)));
-        const auto& passwordData = passwordHolder.get();
+        const auto& passwordData = *static_cast<const TW::Data*>(password); // no copy of the password to wipe
         return new TWStoredKey{ KeyStore::StoredKey::createWithPrivateKeyAddDefaultAddress(nameString, passwordData, coin, privateKeyData, encryption, derivation) };
     } catch (...) {
         return nullptr;
@@ -86,8 +83,7 @@ struct TWStoredKey* _Nullable TWStoredKeyImportPrivateKeyEncodedWithEncryption(T
     try {
         const auto& privateKeyString = *reinterpret_cast<const std::string*>(privateKey);
         const auto& nameString = *reinterpret_cast<const std::string*>(name);
-        const auto passwordHolder = TW::ZeroizingData(TW::data(TWDataBytes(password), TWDataSize(password)));
-        const auto& passwordData = passwordHolder.get();
+        const auto& passwordData = *static_cast<const TW::Data*>(password); // no copy of the password to wipe
         return new TWStoredKey{ KeyStore::StoredKey::createWithEncodedPrivateKeyAddDefaultAddress(nameString, passwordData, coin, privateKeyString, encryption) };
     } catch (...) {
         return nullptr;
@@ -105,8 +101,7 @@ struct TWStoredKey* _Nullable TWStoredKeyImportPrivateKeyEncodedWithEncryptionAn
     try {
         const auto& privateKeyString = *reinterpret_cast<const std::string*>(privateKey);
         const auto& nameString = *reinterpret_cast<const std::string*>(name);
-        const auto passwordHolder = TW::ZeroizingData(TW::data(TWDataBytes(password), TWDataSize(password)));
-        const auto& passwordData = passwordHolder.get();
+        const auto& passwordData = *static_cast<const TW::Data*>(password); // no copy of the password to wipe
         return new TWStoredKey{ KeyStore::StoredKey::createWithEncodedPrivateKeyAddDefaultAddress(nameString, passwordData, coin, privateKeyString, encryption, derivation) };
     } catch (...) {
         return nullptr;
@@ -122,8 +117,7 @@ struct TWStoredKey* _Nullable TWStoredKeyImportHDWalletWithEncryption(TWString* 
     try {
         const auto& mnemonicString = *reinterpret_cast<const std::string*>(mnemonic);
         const auto& nameString = *reinterpret_cast<const std::string*>(name);
-        const auto passwordHolder = TW::ZeroizingData(TW::data(TWDataBytes(password), TWDataSize(password)));
-        const auto& passwordData = passwordHolder.get();
+        const auto& passwordData = *static_cast<const TW::Data*>(password); // no copy of the password to wipe
         return new TWStoredKey{ KeyStore::StoredKey::createWithMnemonicAddDefaultAddress(nameString, passwordData, mnemonicString, coin, encryption) };
     } catch (...) {
         return nullptr;
@@ -247,8 +241,7 @@ bool TWStoredKeyStoreWithTemporaryFile(struct TWStoredKey* _Nonnull key, TWStrin
 
 TWData* _Nullable TWStoredKeyDecryptPrivateKey(struct TWStoredKey* _Nonnull key, TWData* _Nonnull password) {
     try {
-        const auto passwordHolder = TW::ZeroizingData(TW::data(TWDataBytes(password), TWDataSize(password)));
-        const auto& passwordData = passwordHolder.get();
+        const auto& passwordData = *static_cast<const TW::Data*>(password); // no copy of the password to wipe
         const auto data = key->impl.payload.decrypt(passwordData);
         return TWDataCreateWithBytes(data.get().data(), data.get().size());
     } catch (...) {
@@ -258,8 +251,7 @@ TWData* _Nullable TWStoredKeyDecryptPrivateKey(struct TWStoredKey* _Nonnull key,
 
 TWString* _Nullable TWStoredKeyDecryptPrivateKeyEncoded(struct TWStoredKey* _Nonnull key, TWData* _Nonnull password) {
     try {
-        const auto passwordHolder = TW::ZeroizingData(TW::data(TWDataBytes(password), TWDataSize(password)));
-        const auto& passwordData = passwordHolder.get();
+        const auto& passwordData = *static_cast<const TW::Data*>(password); // no copy of the password to wipe
         const auto encodedStr = key->impl.decryptPrivateKeyEncoded(passwordData);
         return TWStringCreateWithUTF8Bytes(encodedStr.get().c_str());
     } catch (...) {
@@ -273,8 +265,7 @@ bool TWStoredKeyHasPrivateKeyEncoded(struct TWStoredKey* _Nonnull key) {
 
 TWString* _Nullable TWStoredKeyDecryptMnemonic(struct TWStoredKey* _Nonnull key, TWData* _Nonnull password) {
     try {
-        const auto passwordHolder = TW::ZeroizingData(TW::data(TWDataBytes(password), TWDataSize(password)));
-        const auto& passwordData = passwordHolder.get();
+        const auto& passwordData = *static_cast<const TW::Data*>(password); // no copy of the password to wipe
         const auto data = key->impl.payload.decrypt(passwordData);
         // Legacy keystores store the mnemonic NUL-terminated; stop at the first NUL.
         const auto end = std::ranges::find(data.get(), 0);
@@ -286,8 +277,7 @@ TWString* _Nullable TWStoredKeyDecryptMnemonic(struct TWStoredKey* _Nonnull key,
 
 struct TWPrivateKey* _Nullable TWStoredKeyPrivateKey(struct TWStoredKey* _Nonnull key, enum TWCoinType coin, TWData* _Nonnull password) {
     try {
-        const auto passwordHolder = TW::ZeroizingData(TW::data(TWDataBytes(password), TWDataSize(password)));
-        const auto& passwordData = passwordHolder.get();
+        const auto& passwordData = *static_cast<const TW::Data*>(password); // no copy of the password to wipe
         return new TWPrivateKey{ key->impl.privateKey(coin, passwordData) };
     } catch (...) {
         return nullptr;
@@ -296,8 +286,7 @@ struct TWPrivateKey* _Nullable TWStoredKeyPrivateKey(struct TWStoredKey* _Nonnul
 
 struct TWHDWallet* _Nullable TWStoredKeyWallet(struct TWStoredKey* _Nonnull key, TWData* _Nonnull password) {
     try {
-        const auto passwordHolder = TW::ZeroizingData(TW::data(TWDataBytes(password), TWDataSize(password)));
-        const auto& passwordData = passwordHolder.get();
+        const auto& passwordData = *static_cast<const TW::Data*>(password); // no copy of the password to wipe
         return new TWHDWallet{ key->impl.wallet(passwordData) };
     } catch (...) {
         return nullptr;
@@ -315,8 +304,7 @@ TWData* _Nullable TWStoredKeyExportJSON(struct TWStoredKey* _Nonnull key) {
 
 bool TWStoredKeyFixAddresses(struct TWStoredKey* _Nonnull key, TWData* _Nonnull password) {
     try {
-        const auto passwordHolder = TW::ZeroizingData(TW::data(TWDataBytes(password), TWDataSize(password)));
-        const auto& passwordData = passwordHolder.get();
+        const auto& passwordData = *static_cast<const TW::Data*>(password); // no copy of the password to wipe
         key->impl.fixAddresses(passwordData);
         return true;
     } catch (...) {
@@ -326,8 +314,7 @@ bool TWStoredKeyFixAddresses(struct TWStoredKey* _Nonnull key, TWData* _Nonnull 
 
 bool TWStoredKeyFixEncryption(struct TWStoredKey* _Nonnull key, TWData* _Nonnull password) {
     try {
-        const auto passwordHolder = TW::ZeroizingData(TW::data(TWDataBytes(password), TWDataSize(password)));
-        const auto& passwordData = passwordHolder.get();
+        const auto& passwordData = *static_cast<const TW::Data*>(password); // no copy of the password to wipe
         key->impl.fixEncryption(passwordData);
         return true;
     } catch (...) {
