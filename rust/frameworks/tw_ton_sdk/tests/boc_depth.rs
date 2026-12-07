@@ -31,6 +31,8 @@ fn test_boc_max_depth() {
 }
 
 /// A deep chain must be rejected, so that neither `Drop` nor `Debug` overflows a small stack.
+/// WASM doesn't support spawning threads.
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn test_boc_deep_chain_small_stack() {
     std::thread::Builder::new()
