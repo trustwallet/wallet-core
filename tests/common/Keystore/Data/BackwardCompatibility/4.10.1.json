@@ -7,11 +7,46 @@
       "publicKey": "26905e4e2f45c749ab8fa8170c7e5ba61a34a04f64f2118dc57d4c0e981e31b9"
     },
     {
-      "address": "FXdpnPLpQYRU8JTA4ru72Tyct5toxjBGCWFKWrbvi3HG",
-      "coin": 291,
-      "derivationPath": "m/44'/899'/0'/0/0",
-      "extendedPublicKey": "xpub6CYybkDbErj1YBcbRnzT3aKsaBKSkAZZd7DkX6uyg3eHn76H6kh8BP1rFmkmDPiwoHjixd3NpUfSc4US9Ae4izvPUJE3PRu6odPNZEMjiYN",
-      "publicKey": "d7dcad97047069409604862e9b7dbc436a2f8794dd6b12afb4b767fdfd203eaf"
+      "address": "0x1902b5472b26aef6ca142bb5ea28ebff47a4742330cad783f3a1d39192cbc562",
+      "coin": 637,
+      "derivationPath": "m/44'/637'/0'/0'/0'/0",
+      "publicKey": "e3b07ff4ba4c76bdefe8383c49f20378a3194c1756bc4d291aff7f275ec9f86c"
+    },
+    {
+      "address": "0x44b08def9b61a66346d9f97c2dadea3188e6c77ecf3a663ef0e64a94e2c3b834",
+      "coin": 784,
+      "derivationPath": "m/44'/784'/0'/0'/0'/0",
+      "publicKey": "57932fd1b1f44ee02cc7f1414151256665fe8f2e7409862d1b47f5caf53f1469"
+    },
+    {
+      "address": "GC24V4CVGFYYRNVILVX4TZ34PTYR4E5VJS2L4WRAPGHZ2IJ3RYB5DYOR",
+      "coin": 148,
+      "derivationPath": "m/44'/148'/0/0'",
+      "publicKey": "b5caf055317188b6a85d6fc9e77c7cf11e13b54cb4be5a20798f9d213b8e03d1"
+    },
+    {
+      "address": "nano_38k5t44rpf7dzim8564hrg5ee7n6cbrbbq941zhsu5ywfkbw88m3d9pfoyx7",
+      "coin": 165,
+      "derivationPath": "m/44'/165'/0'/0",
+      "publicKey": "9a43d0858b34abfc2661904fc386c61684527094dce207df9d8fdc6c93c31a61"
+    },
+    {
+      "address": "NQ17 9HH4 J9X6 ET0G DF9G VEV6 Q3X8 SXUV 1E9A",
+      "coin": 242,
+      "derivationPath": "m/44'/242'/0'/0'/0",
+      "publicKey": "79984fc857dae7acabcf9a8d4a2b8c292370bfbd56d7dcf285e12baac8ddfac7"
+    },
+    {
+      "address": "EXB3AWVWEEQ2VI3OFMSVOF7KHAAFE34O4QRNHSU6LVWTDIOFNRWVRVSULA",
+      "coin": 283,
+      "derivationPath": "m/44'/283'/0'/0'/0'/0",
+      "publicKey": "25c3b05ab62121aaa36e2b255717ea3800526f8ee422d3ca9e5d6d31a1c56c6d"
+    },
+    {
+      "address": "15U8xPM7QeGC4VnAGcKQaYQQi83w3f2WmC1aLUgkUmJjF6Qn",
+      "coin": 354,
+      "derivationPath": "m/44'/354'/0'/0'/0'/0",
+      "publicKey": "c5a3569fa269eea14083ab6a448d8e9b72a026a7d24f4e377897584259f38006"
     },
     {
       "address": "0:4aac5a84218785438b192df26109c1778711a8b55c7c6499546a72087b6ab23f",
@@ -20,10 +55,101 @@
       "publicKey": "ff5ee8bd3a7932d213355a7b94540ee171cbb2ef323c636d50ee9b3f2e6ec312"
     },
     {
+      "address": "d7f4ef60898bbebeb45d7a7d63ba111e85da7c9aef0adb34c0dad72a2af27fa1",
+      "coin": 397,
+      "derivationPath": "m/44'/397'/0'/0",
+      "publicKey": "d7f4ef60898bbebeb45d7a7d63ba111e85da7c9aef0adb34c0dad72a2af27fa1"
+    },
+    {
+      "address": "0xa0b2feab13f206de9ad3843944ed9541cc8821a37020254766f5de557c1d926e",
+      "coin": 425,
+      "derivationPath": "m/44'/425'/0'/0'/0'/0",
+      "publicKey": "4d047c524b4d9e9608ade160a47f7a892ea0d604057bc996292f355568611e99"
+    },
+    {
+      "address": "JBLBmkxTcVzAAUPW7WV8QnMr6PYLJAspm7vjhWrf7ChJWuT",
+      "coin": 434,
+      "derivationPath": "m/44'/434'/0'/0'/0'/0",
+      "publicKey": "f7e101f41667833baabbc67f973d89787a19da96ef2040b9a403f85b455aaf3e"
+    },
+    {
+      "address": "22hbmBHbgpCrkKN75a3XWPb9ruWK3LTQxk1MQkgHtPBRYSLn",
+      "coin": 787,
+      "derivationPath": "m/44'/787'/0'/0'/0'/0",
+      "publicKey": "50d89baf1f5ae3a7ced79abd99a1f1f8c206470c5f739c96a58ac9a76273e49f"
+    },
+    {
+      "address": "ak_vhsTqH3TtCK1wusdwEfBF6KotWNqKi85e54xaNNGqVwGubgye",
+      "coin": 457,
+      "derivationPath": "m/44'/457'/0'/0'/0'/0",
+      "publicKey": "79f167def9e83bb0dd05103cb2f55ccd5bb98877bc7588ff6269689a4dec9a89"
+    },
+    {
       "address": "HiipoCKL8hX2RVmJTz3vaLy34hS2zLhWWMkUWtw85TmZ",
       "coin": 501,
-      "derivationPath": "m/44'/501'/0'",
+      "derivationPath": "m/44'/501'/0'/0",
       "publicKey": "f86b18399096c8134dd185f1e72dd7e26528772a2a998abfd81c5f8c547223d0"
+    },
+    {
+      "address": "erd1rmx79stzxckzgfs0cnryxlq9le9aura4yjnnfcef3qqdcj2x58uq9cu7kk",
+      "coin": 508,
+      "derivationPath": "m/44'/508'/0'/0'/0'/0",
+      "publicKey": "1ecde2c162362c24260fc4c6437c05fe4bde0fb524a734e3298800dc4946a1f8"
+    },
+    {
+      "address": "oasis1qpae07kfa0jtayah5kcca0pukrxtys94pc2vp4wk",
+      "coin": 474,
+      "derivationPath": "m/44'/474'/0'/0",
+      "publicKey": "89952860f4cee101bdade96ce937aa112261c9a5da8cb0a514fdfecceffa75b2"
+    },
+    {
+      "address": "tz1h9ziRVTABSDekFhLVuSEj95cK3FDoKte2",
+      "coin": 1729,
+      "derivationPath": "m/44'/1729'/0'/0'/0",
+      "publicKey": "f41eaea1dbc14ee0899bac06162c71cd5137fec53545953de69ea5a589d5c942"
+    },
+    {
+      "address": "GDFUOZRJP4HY46MDWJFDF347QL4MPIBG52WRFX3SOWABI67C5YXB2DU7",
+      "coin": 2017,
+      "derivationPath": "m/44'/2017'/0'/0",
+      "publicKey": "cb4766297f0f8e7983b24a32ef9f82f8c7a026eead12df727580147be2ee2e1d"
+    },
+    {
+      "address": "3PK6xhpS4YetKh1fDva7nnx1Z3UoL7G28Bh",
+      "coin": 5741564,
+      "derivationPath": "m/44'/5741564'/0'/0'/0'/0",
+      "publicKey": "5a30f68760dd1510d8c0e19738ddf0c24a15494baf0fb0b5fca3c0cd673b5965"
+    },
+    {
+      "address": "FXdpnPLpQYRU8JTA4ru72Tyct5toxjBGCWFKWrbvi3HG",
+      "coin": 291,
+      "derivationPath": "m/44'/899'/0'/0/0",
+      "publicKey": "d7dcad97047069409604862e9b7dbc436a2f8794dd6b12afb4b767fdfd203eaf"
+    },
+    {
+      "address": "UQDSRYDMMez8BdcOuPEiaR6aJZpO6EjlIwmOBFn14mMbnRah",
+      "coin": 607,
+      "derivationPath": "m/44'/607'/0'/0",
+      "publicKey": "b191d35f81aa8b144aa91c90a6b887e0b165ad9c2933b1c5266eb5c4e8bea241"
+    },
+    {
+      "address": "pc1rzuswvfwde5hleqfemvpz4swlh6uud6nkukumdu",
+      "coin": 21888,
+      "derivationPath": "m/44'/21888'/3'/0'/0",
+      "publicKey": "e8ce0e8e8893b4dab3992b05f40dfa3ff71bb8571b19a1c7d6caa6324de54443"
+    },
+    {
+      "address": "2D4TWdNrG3EZ2YXfr7S6n1fyRTA3L9CVpfr6JrEvBh8bnvun",
+      "coin": 595,
+      "derivationPath": "m/44'/595'/0'/0'/0'/0",
+      "publicKey": "1b1b523f17e20724f22c30a3c212766835395b079215e1548eee4ad96eae70fc"
+    },
+    {
+      "address": "CgWJeEWkiYqosy1ba7a3wn9HAQuHyK48xs3LM4SSDc1C",
+      "coin": 501,
+      "derivation": 6,
+      "derivationPath": "m/44'/501'/0'/0'",
+      "publicKey": "ad8f57924dce62f9040f93b4f6ce3c3d39afde7e29bcb4013dad59db7913c4c7"
     },
     {
       "address": "addr1q8k60h846ye8n0wypupxx0p489d6mhpnw3w7uu9u3873s8284s5wncxm4xqsyp3swf3dpfw79gud45wgxgtv0lwjvcsqwn4pel",
@@ -36,35 +162,25 @@
       "coin": 60,
       "derivationPath": "m/44'/60'/0'/0/0",
       "publicKey": "04cc32a479080d83fdcf69966713f0aad1bc1dc3ecf873b034894e84259841bc1c9b122717803e68905220ff54952d3f5ea2ab2698ca31f843addf94ae73fae9fd"
-    },
-    {
-      "address": "d7f4ef60898bbebeb45d7a7d63ba111e85da7c9aef0adb34c0dad72a2af27fa1",
-      "coin": 397,
-      "derivationPath": "m/44'/397'/0'/0/1"
-    },
-    {
-      "address": "GBQBWAATUREYVUQ6ZJDXMNGFSS32TYFNLNSM4W7LFCGCTPWLMQGTARHQ",
-      "coin": 148,
-      "derivationPath": "m/44'/148'/0/1'"
     }
   ],
   "crypto": {
     "cipher": "aes-128-ctr",
     "cipherparams": {
-      "iv": "c63b7694215333a9b4ae362f65446abf"
+      "iv": "d1045c8cc03508975fee56f002552bbe"
     },
-    "ciphertext": "ff18dcd0167a90f54a2f56b9e082d58bc42548d99757c4667d73da2e389a5d64e3a2a32a1906bf5e61bf87573d0b7f8521c29b35d47781d658ffe876ca7969ed7166c542a0bc5d7d6e08d5f8",
+    "ciphertext": "b47f730c40e3de4392640c1cdc6c4b67183f25326e6a34ca2e7162d739fa3ac8578aa64874c1d43392744909b22522616e00291bbbcc3eed3a96a565665985e29bac791953873115135d7a40",
     "kdf": "scrypt",
     "kdfparams": {
       "dklen": 32,
       "n": 16384,
       "p": 4,
       "r": 8,
-      "salt": "0993ad8059bcc927bc16b15f0c3995a402af83229cd8c6d05b1ba4e12e0d39e1"
+      "salt": "e2f47744218c935005161134a0682212f4e4b977959b607ddc040019c66adad8"
     },
-    "mac": "b929f5e7bf5721c2751f87e83e95c1966e9670aedf589e810014dc725caabee0"
+    "mac": "6d77aad156cedc7297aad97fc870dbdbf4299fbb28c0feb36e765fecb103d070"
   },
-  "id": "d7f59c11-07f6-4708-aaff-58d270f770ea",
+  "id": "ba410155-0d08-45a9-a36a-25b94833bfc5",
   "name": "legacy-ed25519",
   "type": "mnemonic",
   "version": 3

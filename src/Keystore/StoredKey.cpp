@@ -384,7 +384,6 @@ bool skipsNonHardenedSteps(TWCurve curve) {
     switch (curve) {
     case TWCurveED25519:
     case TWCurveED25519Blake2bNano:
-    case TWCurveCurve25519:
         return true;
     default:
         return false;
