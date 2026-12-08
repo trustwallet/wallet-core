@@ -1,0 +1,71 @@
+{
+  "activeAccounts": [
+    {
+      "address": "0.0.302a300506032b657003210026905e4e2f45c749ab8fa8170c7e5ba61a34a04f64f2118dc57d4c0e981e31b9",
+      "coin": 3030,
+      "derivationPath": "m/44'/3030'/0'/0'/0",
+      "publicKey": "26905e4e2f45c749ab8fa8170c7e5ba61a34a04f64f2118dc57d4c0e981e31b9"
+    },
+    {
+      "address": "FXdpnPLpQYRU8JTA4ru72Tyct5toxjBGCWFKWrbvi3HG",
+      "coin": 291,
+      "derivationPath": "m/44'/899'/0'/0/0",
+      "extendedPublicKey": "xpub6CYybkDbErj1YBcbRnzT3aKsaBKSkAZZd7DkX6uyg3eHn76H6kh8BP1rFmkmDPiwoHjixd3NpUfSc4US9Ae4izvPUJE3PRu6odPNZEMjiYN",
+      "publicKey": "d7dcad97047069409604862e9b7dbc436a2f8794dd6b12afb4b767fdfd203eaf"
+    },
+    {
+      "address": "0:4aac5a84218785438b192df26109c1778711a8b55c7c6499546a72087b6ab23f",
+      "coin": 396,
+      "derivationPath": "m/44'/396'/0'/0/0",
+      "publicKey": "ff5ee8bd3a7932d213355a7b94540ee171cbb2ef323c636d50ee9b3f2e6ec312"
+    },
+    {
+      "address": "HiipoCKL8hX2RVmJTz3vaLy34hS2zLhWWMkUWtw85TmZ",
+      "coin": 501,
+      "derivationPath": "m/44'/501'/0'",
+      "publicKey": "f86b18399096c8134dd185f1e72dd7e26528772a2a998abfd81c5f8c547223d0"
+    },
+    {
+      "address": "addr1q8k60h846ye8n0wypupxx0p489d6mhpnw3w7uu9u3873s8284s5wncxm4xqsyp3swf3dpfw79gud45wgxgtv0lwjvcsqwn4pel",
+      "coin": 1815,
+      "derivationPath": "m/1852'/1815'/0'/0/0",
+      "publicKey": "193c32026f05eeef934c9279af8925cc21fa4dfe4996d891888e5785484dc62ba5fbf512b9b10fbe8619b08c5cbc7bacd25ae20d7372a47f2c95582d08d759a74e9221d22ea19b511807ea8212ddb8c91a51c11c1dfc1ea3a83403fc1d8fb6da54e47328b3ac427062fddd4f1f914d67eb4f72b1f1ede60391671806b046bfbd"
+    },
+    {
+      "address": "0x494f60cb6Ac2c8F5E1393aD9FdBdF4Ad589507F7",
+      "coin": 60,
+      "derivationPath": "m/44'/60'/0'/0/0",
+      "publicKey": "04cc32a479080d83fdcf69966713f0aad1bc1dc3ecf873b034894e84259841bc1c9b122717803e68905220ff54952d3f5ea2ab2698ca31f843addf94ae73fae9fd"
+    },
+    {
+      "address": "d7f4ef60898bbebeb45d7a7d63ba111e85da7c9aef0adb34c0dad72a2af27fa1",
+      "coin": 397,
+      "derivationPath": "m/44'/397'/0'/0/1"
+    },
+    {
+      "address": "GBQBWAATUREYVUQ6ZJDXMNGFSS32TYFNLNSM4W7LFCGCTPWLMQGTARHQ",
+      "coin": 148,
+      "derivationPath": "m/44'/148'/0/1'"
+    }
+  ],
+  "crypto": {
+    "cipher": "aes-128-ctr",
+    "cipherparams": {
+      "iv": "c63b7694215333a9b4ae362f65446abf"
+    },
+    "ciphertext": "ff18dcd0167a90f54a2f56b9e082d58bc42548d99757c4667d73da2e389a5d64e3a2a32a1906bf5e61bf87573d0b7f8521c29b35d47781d658ffe876ca7969ed7166c542a0bc5d7d6e08d5f8",
+    "kdf": "scrypt",
+    "kdfparams": {
+      "dklen": 32,
+      "n": 16384,
+      "p": 4,
+      "r": 8,
+      "salt": "0993ad8059bcc927bc16b15f0c3995a402af83229cd8c6d05b1ba4e12e0d39e1"
+    },
+    "mac": "b929f5e7bf5721c2751f87e83e95c1966e9670aedf589e810014dc725caabee0"
+  },
+  "id": "d7f59c11-07f6-4708-aaff-58d270f770ea",
+  "name": "legacy-ed25519",
+  "type": "mnemonic",
+  "version": 3
+}

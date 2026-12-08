@@ -834,3 +834,22 @@ TEST(TWStoredKey, RemoveAccountForCoinDerivationPathInvalidPath) {
     );
     EXPECT_EQ(TWStoredKeyAccountCount(key.get()), countBefore);
 }
+
+TEST(TWStoredKey, FixDerivationPaths) {
+    const auto filename = WRAPS(TWStringCreateWithUTF8Bytes((TESTS_ROOT + "/common/Keystore/Data/BackwardCompatibility/4.10.1.json").c_str()));
+    const auto key = WRAP(TWStoredKey, TWStoredKeyLoad(filename.get()));
+    ASSERT_NE(key.get(), nullptr);
+    const auto password = WRAPD(TWDataCreateWithBytes(reinterpret_cast<const uint8_t*>("password"), 8));
+
+    // The legacy Hedera path `m/44'/3030'/0'/0'/0` cannot be derived before the fix.
+    EXPECT_EQ(WRAP(TWPrivateKey, TWStoredKeyPrivateKey(key.get(), TWCoinTypeHedera, password.get())).get(), nullptr);
+
+    EXPECT_TRUE(TWStoredKeyFixDerivationPaths(key.get()));
+    EXPECT_FALSE(TWStoredKeyFixDerivationPaths(key.get()));
+
+    const auto account = WRAP(TWAccount, TWStoredKeyAccountForCoin(key.get(), TWCoinTypeHedera, nullptr));
+    assertStringsEqual(WRAPS(TWAccountDerivationPath(account.get())), "m/44'/3030'/0'/0'");
+    const auto privateKey = WRAP(TWPrivateKey, TWStoredKeyPrivateKey(key.get(), TWCoinTypeHedera, password.get()));
+    ASSERT_NE(privateKey.get(), nullptr);
+    assertHexEqual(WRAPD(TWPrivateKeyData(privateKey.get())), "e84aad33a8b37882ad967cbbfd8f014c1507c30552d39a8d3cae549065d827c9");
+}
