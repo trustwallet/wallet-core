@@ -376,26 +376,13 @@ bool StoredKey::updateAddress(TWCoinType coin) {
     return addressUpdated;
 }
 
-namespace {
-
-/// Curves on which older versions skipped non-hardened derivation steps instead of failing.
-/// Cardano is not listed: its derivation supports non-hardened steps.
-bool skipsNonHardenedSteps(TWCurve curve) {
-    switch (curve) {
-    case TWCurveED25519:
-    case TWCurveED25519Blake2bNano:
-        return true;
-    default:
-        return false;
-    }
-}
-
-} // namespace
-
 bool StoredKey::fixDerivationPaths() {
     bool changed = false;
     for (auto& account : accounts) {
-        if (!skipsNonHardenedSteps(TW::curve(account.coin))) {
+        // Older versions skipped non-hardened steps on these curves instead of failing.
+        // Cardano is not affected: its derivation supports non-hardened steps.
+        const auto curve = TW::curve(account.coin);
+        if (curve != TWCurveED25519 && curve != TWCurveED25519Blake2bNano) {
             continue;
         }
         const auto removed = std::erase_if(account.derivationPath.indices,
