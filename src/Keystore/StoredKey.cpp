@@ -221,7 +221,7 @@ std::optional<const Account> StoredKey::account(TWCoinType coin, const HDWallet<
     const auto pubKeyType = TW::publicKeyType(coin);
     const auto pubKey = wallet->getKey(coin, derivationPath).getPublicKey(pubKeyType);
 
-    addAccount(address, coin, TWDerivationDefault, derivationPath, hex(pubKey.bytes), extendedPublicKey ? extendedPublicKey.payload() : "");
+    addAccount(address, coin, TWDerivationDefault, derivationPath, hex(pubKey.bytes), extendedPublicKey.value_or(""));
     return accounts.back();
 }
 
@@ -239,7 +239,7 @@ Account StoredKey::account(TWCoinType coin, TWDerivation derivation, const HDWal
     const auto pubKeyType = TW::publicKeyType(coin);
     const auto pubKey = wallet.getKey(coin, derivationPath).getPublicKey(pubKeyType);
 
-    addAccount(address, coin, derivation, derivationPath, hex(pubKey.bytes), extendedPublicKey ? extendedPublicKey.payload() : "");
+    addAccount(address, coin, derivation, derivationPath, hex(pubKey.bytes), extendedPublicKey.value_or(""));
     return accounts.back();
 }
 

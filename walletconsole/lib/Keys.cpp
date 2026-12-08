@@ -140,10 +140,10 @@ bool Keys::dumpXpub(const string& coinid, string& res) {
     HDWallet wallet(_currentMnemonic, "");
     const auto xpub = wallet.getExtendedPublicKey(purpose, ctype, xpubVersion);
     if (!xpub) {
-        _out << "Error: " << xpub.error() << endl;
+        _out << "Error: cannot derive the extended public key" << endl;
         return false;
     }
-    res = xpub.payload();
+    res = *xpub;
     return true;
 }
 

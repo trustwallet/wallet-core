@@ -9,7 +9,6 @@
 #include "Hash.h"
 #include "PrivateKey.h"
 #include "PublicKey.h"
-#include "Result.h"
 
 #include <TrustWalletCore/TWCoinType.h>
 #include <TrustWalletCore/TWCurve.h>
@@ -94,32 +93,32 @@ public:
     std::string deriveAddress(TWCoinType coin, TWDerivation derivation) const;
 
     /// Returns the extended private key for default 0 account with the given derivation.
-    Result<std::string> getExtendedPrivateKeyDerivation(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version) const {
+    std::optional<std::string> getExtendedPrivateKeyDerivation(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version) const {
         return getExtendedPrivateKeyAccount(purpose, coin, derivation, version, 0);
     }
 
     /// Returns the extended public key for default 0 account with the given derivation.
-    Result<std::string> getExtendedPublicKeyDerivation(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version) const {
+    std::optional<std::string> getExtendedPublicKeyDerivation(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version) const {
         return getExtendedPublicKeyAccount(purpose, coin, derivation, version, 0);
     }
 
     /// Returns the extended private key for default 0 account; derivation path used is "m/purpose'/coin'/0'".
-    Result<std::string> getExtendedPrivateKey(TWPurpose purpose, TWCoinType coin, TWHDVersion version) const {
+    std::optional<std::string> getExtendedPrivateKey(TWPurpose purpose, TWCoinType coin, TWHDVersion version) const {
         return getExtendedPrivateKeyAccount(purpose, coin, TWDerivationDefault, version, 0);
     }
 
     /// Returns the extended public key for default 0 account; derivation path used is "m/purpose'/coin'/0'".
-    Result<std::string> getExtendedPublicKey(TWPurpose purpose, TWCoinType coin, TWHDVersion version) const {
+    std::optional<std::string> getExtendedPublicKey(TWPurpose purpose, TWCoinType coin, TWHDVersion version) const {
         return getExtendedPublicKeyAccount(purpose, coin, TWDerivationDefault, version, 0);
     }
 
     /// Returns the extended private key for a custom account; derivation path used is "m/purpose'/coin'/account'".
-    /// Fails if `version` is `TWHDVersionNone` or the key cannot be derived.
-    Result<std::string> getExtendedPrivateKeyAccount(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) const;
+    /// Returns `nullopt` if `version` is `TWHDVersionNone` or the key cannot be derived.
+    std::optional<std::string> getExtendedPrivateKeyAccount(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) const;
 
     /// Returns the extended public key for a custom account; derivation path used is "m/purpose'/coin'/account'".
-    /// Fails if `version` is `TWHDVersionNone` or the key cannot be derived.
-    Result<std::string> getExtendedPublicKeyAccount(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) const;
+    /// Returns `nullopt` if `version` is `TWHDVersionNone` or the key cannot be derived.
+    std::optional<std::string> getExtendedPublicKeyAccount(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) const;
 
     /// Returns the BIP32 Root Key (private)
     std::string getRootKey(TWCoinType coin, TWHDVersion version) const;

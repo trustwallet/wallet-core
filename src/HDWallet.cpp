@@ -249,9 +249,9 @@ std::string HDWallet<seedSize>::deriveAddress(TWCoinType coin) const {
 }
 
 template <std::size_t seedSize>
-static Result<std::string> getExtendedKeyAccount(const HDWallet<seedSize>& wallet, TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account, bool usePublic) {
+static std::optional<std::string> getExtendedKeyAccount(const HDWallet<seedSize>& wallet, TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account, bool usePublic) {
     if (version == TWHDVersionNone) {
-        return Result<std::string>::failure("Extended key version is not specified");
+        return std::nullopt;
     }
 
     const auto curve = TWCoinTypeCurve(coin);
@@ -260,7 +260,7 @@ static Result<std::string> getExtendedKeyAccount(const HDWallet<seedSize>& walle
     auto node = getNode(wallet, curve, parentPath);
     const auto fail = [&node] {
         TW::memzero(&node);
-        return Result<std::string>::failure("Account key derivation failed");
+        return std::optional<std::string>();
     };
 
     if (hdnode_fill_public_key(&node) != 0) {
@@ -275,16 +275,16 @@ static Result<std::string> getExtendedKeyAccount(const HDWallet<seedSize>& walle
     }
     auto extended = serialize(&node, parentFingerprint, version, usePublic, base58Hasher(coin));
     TW::memzero(&node);
-    return Result<std::string>::success(std::move(extended));
+    return extended;
 }
 
 template <std::size_t seedSize>
-Result<std::string> HDWallet<seedSize>::getExtendedPrivateKeyAccount(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) const {
+std::optional<std::string> HDWallet<seedSize>::getExtendedPrivateKeyAccount(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) const {
     return getExtendedKeyAccount(*this, purpose, coin, derivation, version, account, false);
 }
 
 template <std::size_t seedSize>
-Result<std::string> HDWallet<seedSize>::getExtendedPublicKeyAccount(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) const {
+std::optional<std::string> HDWallet<seedSize>::getExtendedPublicKeyAccount(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) const {
     return getExtendedKeyAccount(*this, purpose, coin, derivation, version, account, true);
 }
 

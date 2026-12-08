@@ -125,8 +125,8 @@ struct TWPrivateKey *_Nullable TWHDWalletGetKeyByCurve(struct TWHDWallet *_Nonnu
     }
 }
 
-static TWString *_Nullable extendedKeyToTWString(const Result<std::string>& key) {
-    return key ? new std::string(key.payload()) : nullptr;
+static TWString *_Nullable extendedKeyToTWString(const std::optional<std::string>& key) {
+    return key ? new std::string(*key) : nullptr;
 }
 
 TWString *_Nullable TWHDWalletGetExtendedPrivateKey(struct TWHDWallet *wallet, TWPurpose purpose, TWCoinType coin, TWHDVersion version) {
