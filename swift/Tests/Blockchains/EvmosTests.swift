@@ -9,8 +9,8 @@ class EvmosTests: XCTestCase {
 
     func testAddressData() throws {
         let wallet = HDWallet(strength: 256, passphrase: "")!
-        let nativeEvmos = wallet.getAddressForCoin(coin: .nativeEvmos)
-        let evmos = wallet.getAddressForCoin(coin: .evmos)
+        let nativeEvmos = wallet.getAddressForCoin(coin: .nativeEvmos)!
+        let evmos = wallet.getAddressForCoin(coin: .evmos)!
 
         let addr1 = AnyAddress(string: nativeEvmos, coin: .nativeEvmos)
         let addr2 = AnyAddress(string: evmos, coin: .evmos)

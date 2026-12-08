@@ -1,7 +1,7 @@
 use crate::context::StandardBitcoinContext;
 use crate::modules::compiler::BitcoinCompiler;
 use crate::modules::planner::BitcoinPlanner;
-use crate::modules::signer::BitcoinSigner;
+use crate::modules::signer::{set_private_key, BitcoinSigner};
 use crate::modules::transaction_util::BitcoinTransactionUtil;
 use std::str::FromStr;
 use tw_coin_entry::coin_context::CoinContext;
@@ -62,6 +62,15 @@ impl CoinEntry for BitcoinEntry {
     #[inline]
     fn sign(&self, coin: &dyn CoinContext, proto: Self::SigningInput<'_>) -> Self::SigningOutput {
         BitcoinSigner::<StandardBitcoinContext>::sign(coin, &proto)
+    }
+
+    #[inline]
+    fn set_private_key<'a>(
+        &self,
+        input: &mut Self::SigningInput<'a>,
+        private_key: &'a [u8],
+    ) -> SigningResult<()> {
+        set_private_key(input, private_key)
     }
 
     #[inline]

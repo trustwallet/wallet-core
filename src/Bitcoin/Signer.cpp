@@ -137,6 +137,26 @@ Proto::SigningOutput Signer::signAsV2(const Proto::SigningInput& input) noexcept
     return output;
 }
 
+std::optional<BitcoinV2::Proto::SigningOutput> Signer::signAsV2WithPrivateKey(TWCoinType coin, const Data& dataIn, const PrivateKey& privateKey) {
+    Proto::SigningInput input;
+    if (!input.ParseFromArray(dataIn.data(), static_cast<int>(dataIn.size())) || !input.has_signing_v2() ||
+        input.coin_type() != static_cast<uint32_t>(coin) || input.private_key_size() != 0) {
+        return std::nullopt;
+    }
+    const Rust::TWDataWrapper signingV2 = data(input.signing_v2().SerializeAsString());
+    const Rust::TWDataWrapper key = privateKey.bytes;
+    const Rust::TWDataWrapper outputV2 = Rust::tw_any_signer_sign_with_private_key(signingV2.get(), static_cast<uint32_t>(coin), key.get());
+    if (outputV2.ptr == nullptr) {
+        return std::nullopt;
+    }
+    const auto outputV2Data = outputV2.toDataOrDefault();
+    BitcoinV2::Proto::SigningOutput output;
+    if (!output.ParseFromArray(outputV2Data.data(), static_cast<int>(outputV2Data.size()))) {
+        return std::nullopt;
+    }
+    return output;
+}
+
 /// Collects pre-image hashes to be signed via BitcoinV2 protocol.
 Proto::PreSigningOutput Signer::preImageHashesAsV2(const Proto::SigningInput& input) noexcept {
     auto signingV2Data = data(input.signing_v2().SerializeAsString());

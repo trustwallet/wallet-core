@@ -4,7 +4,7 @@
 
 use crate::address::SolanaAddress;
 use crate::compiler::SolanaCompiler;
-use crate::modules::offchain_message_signer::OffchainMessageSigner;
+use crate::modules::message_signer::SolanaMessageSigner;
 use crate::modules::transaction_decoder::SolanaTransactionDecoder;
 use crate::modules::transaction_util::SolanaTransactionUtil;
 use crate::modules::wallet_connect::connector::SolanaWalletConnector;
@@ -32,7 +32,7 @@ impl CoinEntry for SolanaEntry {
     // Optional modules:
     type JsonSigner = NoJsonSigner;
     type PlanBuilder = NoPlanBuilder;
-    type MessageSigner = OffchainMessageSigner;
+    type MessageSigner = SolanaMessageSigner;
     type WalletConnector = SolanaWalletConnector;
     type TransactionDecoder = SolanaTransactionDecoder;
     type TransactionUtil = SolanaTransactionUtil;
@@ -69,6 +69,30 @@ impl CoinEntry for SolanaEntry {
     }
 
     #[inline]
+    fn set_private_key<'a>(
+        &self,
+        input: &mut Self::SigningInput<'a>,
+        private_key: &'a [u8],
+    ) -> SigningResult<()> {
+        let nonce_account_key = match input.transaction_type {
+            Proto::mod_SigningInput::OneOftransaction_type::create_nonce_account(ref nonce) => {
+                !nonce.nonce_account_private_key.is_empty()
+            },
+            _ => false,
+        };
+        if !input.private_key.is_empty()
+            || !input.fee_payer_private_key.is_empty()
+            || nonce_account_key
+        {
+            return SigningError::err(SigningErrorType::Error_invalid_params).context(
+                "private_key, fee_payer_private_key and nonce_account_private_key must be empty",
+            );
+        }
+        input.private_key = private_key.into();
+        Ok(())
+    }
+
+    #[inline]
     fn preimage_hashes(
         &self,
         coin: &dyn CoinContext,
@@ -90,7 +114,7 @@ impl CoinEntry for SolanaEntry {
 
     #[inline]
     fn message_signer(&self) -> Option<Self::MessageSigner> {
-        Some(OffchainMessageSigner)
+        Some(SolanaMessageSigner)
     }
 
     #[inline]
