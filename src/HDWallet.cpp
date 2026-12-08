@@ -30,7 +30,7 @@ using namespace TW;
 
 namespace {
 
-uint32_t fingerprint(HDNode* node, Hash::Hasher hasher);
+uint32_t fingerprint(const HDNode* node, Hash::Hasher hasher);
 std::string serialize(const HDNode* node, uint32_t fingerprint, uint32_t version, bool use_public, Hash::Hasher hasher);
 bool deserialize(const std::string& extended, TWCurve curve, Hash::Hasher hasher, HDNode* node);
 const char* curveName(TWCurve curve);
@@ -249,43 +249,43 @@ std::string HDWallet<seedSize>::deriveAddress(TWCoinType coin) const {
 }
 
 template <std::size_t seedSize>
-std::string HDWallet<seedSize>::getExtendedPrivateKeyAccount(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) const {
+static Result<std::string> getExtendedKeyAccount(const HDWallet<seedSize>& wallet, TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account, bool usePublic) {
     if (version == TWHDVersionNone) {
-        return "";
+        return Result<std::string>::failure("Extended key version is not specified");
     }
 
     const auto curve = TWCoinTypeCurve(coin);
     const auto path = TW::derivationPath(coin, derivation);
-    auto derivationPath = DerivationPath({DerivationPathIndex(purpose, true), DerivationPathIndex(path.coin(), true)});
-    auto node = getNode(*this, curve, derivationPath);
-    auto fingerprintValue = fingerprint(&node, publicKeyHasher(coin));
-    if (hdnode_private_ckd(&node, DerivationPathIndex(account, true).derivationIndex()) == 0) {
+    const auto parentPath = DerivationPath({DerivationPathIndex(purpose, true), DerivationPathIndex(path.coin(), true)});
+    auto node = getNode(wallet, curve, parentPath);
+    const auto fail = [&node] {
         TW::memzero(&node);
-        return "";
+        return Result<std::string>::failure("Account key derivation failed");
+    };
+
+    if (hdnode_fill_public_key(&node) != 0) {
+        return fail();
     }
-    return serialize(&node, fingerprintValue, version, false, base58Hasher(coin));
+    const auto parentFingerprint = fingerprint(&node, publicKeyHasher(coin));
+    if (hdnode_private_ckd(&node, DerivationPathIndex(account, true).derivationIndex()) == 0) {
+        return fail();
+    }
+    if (usePublic && hdnode_fill_public_key(&node) != 0) {
+        return fail();
+    }
+    auto extended = serialize(&node, parentFingerprint, version, usePublic, base58Hasher(coin));
+    TW::memzero(&node);
+    return Result<std::string>::success(std::move(extended));
 }
 
 template <std::size_t seedSize>
-std::string HDWallet<seedSize>::getExtendedPublicKeyAccount(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) const {
-    if (version == TWHDVersionNone) {
-        return "";
-    }
+Result<std::string> HDWallet<seedSize>::getExtendedPrivateKeyAccount(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) const {
+    return getExtendedKeyAccount(*this, purpose, coin, derivation, version, account, false);
+}
 
-    const auto curve = TWCoinTypeCurve(coin);
-    const auto path = TW::derivationPath(coin, derivation);
-    auto derivationPath = DerivationPath({DerivationPathIndex(purpose, true), DerivationPathIndex(path.coin(), true)});
-    auto node = getNode(*this, curve, derivationPath);
-    auto fingerprintValue = fingerprint(&node, publicKeyHasher(coin));
-    if (hdnode_private_ckd(&node, DerivationPathIndex(account, true).derivationIndex()) == 0) {
-        TW::memzero(&node);
-        return "";
-    }
-    if (hdnode_fill_public_key(&node) != 0) {
-        TW::memzero(&node);
-        return "";
-    }
-    return serialize(&node, fingerprintValue, version, true, base58Hasher(coin));
+template <std::size_t seedSize>
+Result<std::string> HDWallet<seedSize>::getExtendedPublicKeyAccount(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) const {
+    return getExtendedKeyAccount(*this, purpose, coin, derivation, version, account, true);
 }
 
 template <std::size_t seedSize>
@@ -356,11 +356,7 @@ PrivateKey HDWallet<seedSize>::bip32DeriveRawSeed(TWCoinType coin, const Data& s
 
 namespace {
 
-uint32_t fingerprint(HDNode* node, Hash::Hasher hasher) {
-    if (hdnode_fill_public_key(node) != 0) {
-        TW::memzero(node);
-        throw std::invalid_argument("Failed to fill public key for fingerprint computation");
-    }
+uint32_t fingerprint(const HDNode* node, Hash::Hasher hasher) {
     auto digest = Hash::hash(hasher, node->public_key, 33);
     return ((uint32_t)digest[0] << 24) + (digest[1] << 16) + (digest[2] << 8) + digest[3];
 }

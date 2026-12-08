@@ -221,7 +221,7 @@ std::optional<const Account> StoredKey::account(TWCoinType coin, const HDWallet<
     const auto pubKeyType = TW::publicKeyType(coin);
     const auto pubKey = wallet->getKey(coin, derivationPath).getPublicKey(pubKeyType);
 
-    addAccount(address, coin, TWDerivationDefault, derivationPath, hex(pubKey.bytes), extendedPublicKey);
+    addAccount(address, coin, TWDerivationDefault, derivationPath, hex(pubKey.bytes), extendedPublicKey ? extendedPublicKey.payload() : "");
     return accounts.back();
 }
 
@@ -239,7 +239,7 @@ Account StoredKey::account(TWCoinType coin, TWDerivation derivation, const HDWal
     const auto pubKeyType = TW::publicKeyType(coin);
     const auto pubKey = wallet.getKey(coin, derivationPath).getPublicKey(pubKeyType);
 
-    addAccount(address, coin, derivation, derivationPath, hex(pubKey.bytes), extendedPublicKey);
+    addAccount(address, coin, derivation, derivationPath, hex(pubKey.bytes), extendedPublicKey ? extendedPublicKey.payload() : "");
     return accounts.back();
 }
 
@@ -381,8 +381,7 @@ bool StoredKey::fixDerivationPaths() {
     for (auto& account : accounts) {
         // Older versions skipped non-hardened steps on these curves instead of failing.
         // Cardano is not affected: its derivation supports non-hardened steps.
-        const auto curve = TW::curve(account.coin);
-        if (curve != TWCurveED25519 && curve != TWCurveED25519Blake2bNano) {
+        if (const auto curve = TW::curve(account.coin); curve != TWCurveED25519 && curve != TWCurveED25519Blake2bNano) {
             continue;
         }
         const auto removed = std::erase_if(account.derivationPath.indices,

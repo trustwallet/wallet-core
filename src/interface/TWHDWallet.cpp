@@ -125,9 +125,13 @@ struct TWPrivateKey *_Nullable TWHDWalletGetKeyByCurve(struct TWHDWallet *_Nonnu
     }
 }
 
+static TWString *_Nullable extendedKeyToTWString(const Result<std::string>& key) {
+    return key ? new std::string(key.payload()) : nullptr;
+}
+
 TWString *_Nullable TWHDWalletGetExtendedPrivateKey(struct TWHDWallet *wallet, TWPurpose purpose, TWCoinType coin, TWHDVersion version) {
     try {
-        return new std::string(wallet->impl.getExtendedPrivateKey(purpose, coin, version));
+        return extendedKeyToTWString(wallet->impl.getExtendedPrivateKey(purpose, coin, version));
     } catch (...) {
         return nullptr;
     }
@@ -135,7 +139,7 @@ TWString *_Nullable TWHDWalletGetExtendedPrivateKey(struct TWHDWallet *wallet, T
 
 TWString *_Nullable TWHDWalletGetExtendedPublicKey(struct TWHDWallet *wallet, TWPurpose purpose, TWCoinType coin, TWHDVersion version) {
     try {
-        return new std::string(wallet->impl.getExtendedPublicKey(purpose, coin, version));
+        return extendedKeyToTWString(wallet->impl.getExtendedPublicKey(purpose, coin, version));
     } catch (...) {
         return nullptr;
     }
@@ -143,7 +147,7 @@ TWString *_Nullable TWHDWalletGetExtendedPublicKey(struct TWHDWallet *wallet, TW
 
 TWString *_Nullable TWHDWalletGetExtendedPrivateKeyAccount(struct TWHDWallet *wallet, TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) {
     try {
-        return new std::string(wallet->impl.getExtendedPrivateKeyAccount(purpose, coin, derivation, version, account));
+        return extendedKeyToTWString(wallet->impl.getExtendedPrivateKeyAccount(purpose, coin, derivation, version, account));
     } catch (...) {
         return nullptr;
     }
@@ -151,7 +155,7 @@ TWString *_Nullable TWHDWalletGetExtendedPrivateKeyAccount(struct TWHDWallet *wa
 
 TWString *_Nullable TWHDWalletGetExtendedPublicKeyAccount(struct TWHDWallet *wallet, TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) {
     try {
-        return new std::string(wallet->impl.getExtendedPublicKeyAccount(purpose, coin, derivation, version, account));
+        return extendedKeyToTWString(wallet->impl.getExtendedPublicKeyAccount(purpose, coin, derivation, version, account));
     } catch (...) {
         return nullptr;
     }
@@ -159,7 +163,7 @@ TWString *_Nullable TWHDWalletGetExtendedPublicKeyAccount(struct TWHDWallet *wal
 
 TWString *_Nullable TWHDWalletGetExtendedPrivateKeyDerivation(struct TWHDWallet *wallet, TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version) {
     try {
-        return new std::string(wallet->impl.getExtendedPrivateKeyDerivation(purpose, coin, derivation, version));
+        return extendedKeyToTWString(wallet->impl.getExtendedPrivateKeyDerivation(purpose, coin, derivation, version));
     } catch (...) {
         return nullptr;
     }
@@ -167,7 +171,7 @@ TWString *_Nullable TWHDWalletGetExtendedPrivateKeyDerivation(struct TWHDWallet 
 
 TWString *_Nullable TWHDWalletGetExtendedPublicKeyDerivation(struct TWHDWallet *wallet, TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version) {
     try {
-        return new std::string(wallet->impl.getExtendedPublicKeyDerivation(purpose, coin, derivation, version));
+        return extendedKeyToTWString(wallet->impl.getExtendedPublicKeyDerivation(purpose, coin, derivation, version));
     } catch (...) {
         return nullptr;
     }
