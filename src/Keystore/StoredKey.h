@@ -184,11 +184,6 @@ public:
     /// In case of multiple accounts, all of them will be updated.
     bool updateAddress(TWCoinType coin);
 
-    /// Removes non-hardened steps from Ed25519 account derivation paths saved by older versions,
-    /// which skipped them. Keys and addresses stay the same.
-    /// \return true if at least one account was changed.
-    bool fixDerivationPaths();
-
     /// Decrypts the encoded private key.
     ///
     /// \returns the decoded private key.

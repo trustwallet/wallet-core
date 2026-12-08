@@ -328,10 +328,6 @@ bool TWStoredKeyUpdateAddress(struct TWStoredKey* _Nonnull key, enum TWCoinType 
     }
 }
 
-bool TWStoredKeyFixDerivationPaths(struct TWStoredKey* _Nonnull key) {
-    return key->impl.fixDerivationPaths();
-}
-
 TWString* _Nullable TWStoredKeyEncryptionParameters(struct TWStoredKey* _Nonnull key) {
     if (!key->impl.id) {
         return nullptr;

@@ -376,21 +376,6 @@ bool StoredKey::updateAddress(TWCoinType coin) {
     return addressUpdated;
 }
 
-bool StoredKey::fixDerivationPaths() {
-    bool changed = false;
-    for (auto& account : accounts) {
-        // Older versions skipped non-hardened steps on these curves instead of failing.
-        // Cardano is not affected: its derivation supports non-hardened steps.
-        if (const auto curve = TW::curve(account.coin); curve != TWCurveED25519 && curve != TWCurveED25519Blake2bNano) {
-            continue;
-        }
-        const auto removed = std::erase_if(account.derivationPath.indices,
-                                           [](const DerivationPathIndex& index) { return !index.hardened; });
-        changed = changed || removed > 0;
-    }
-    return changed;
-}
-
 std::string StoredKey::decryptPrivateKeyEncoded(const Data& password) const {
     if (encodedPayload) {
         auto data = encodedPayload->decrypt(password);
@@ -437,6 +422,19 @@ namespace TypeString {
 static const auto privateKey = "private-key";
 static const auto mnemonic = "mnemonic";
 } // namespace TypeString
+
+/// Removes non-hardened steps from Ed25519 account derivation paths saved by older versions,
+/// e.g. Hedera `m/44'/3030'/0'/0'/0` becomes `m/44'/3030'/0'/0'`.
+/// Older versions skipped these steps instead of failing, so keys and addresses stay the same.
+/// Cardano is not affected: its derivation supports non-hardened steps.
+static void fixLegacyDerivationPaths(std::vector<Account>& accounts) {
+    for (auto& account : accounts) {
+        if (const auto curve = TW::curve(account.coin); curve != TWCurveED25519 && curve != TWCurveED25519Blake2bNano) {
+            continue;
+        }
+        std::erase_if(account.derivationPath.indices, [](const DerivationPathIndex& index) { return !index.hardened; });
+    }
+}
 
 void StoredKey::loadJson(const nlohmann::json& json) {
     if (json.count(CodingKeys::SK::type) != 0 &&
@@ -485,6 +483,8 @@ void StoredKey::loadJson(const nlohmann::json& json) {
         auto address = json[CodingKeys::SK::address].get<std::string>();
         accounts.emplace_back(address, coin, TWDerivationDefault, DerivationPath(TWPurposeBIP44, TWCoinTypeSlip44Id(coin), 0, 0, 0), "", "");
     }
+
+    fixLegacyDerivationPaths(accounts);
 }
 
 nlohmann::json StoredKey::json() const {
