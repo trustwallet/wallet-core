@@ -427,7 +427,7 @@ static const auto mnemonic = "mnemonic";
 /// e.g. Hedera `m/44'/3030'/0'/0'/0` becomes `m/44'/3030'/0'/0'`.
 /// Older versions skipped these steps instead of failing, so keys and addresses stay the same.
 /// Cardano is not affected: its derivation supports non-hardened steps.
-static void fixLegacyDerivationPaths(std::vector<Account>& accounts) {
+static void removeNonHardenedEd25519Indices(std::vector<Account>& accounts) {
     for (auto& account : accounts) {
         if (const auto curve = TW::curve(account.coin); curve != TWCurveED25519 && curve != TWCurveED25519Blake2bNano) {
             continue;
@@ -484,7 +484,7 @@ void StoredKey::loadJson(const nlohmann::json& json) {
         accounts.emplace_back(address, coin, TWDerivationDefault, DerivationPath(TWPurposeBIP44, TWCoinTypeSlip44Id(coin), 0, 0, 0), "", "");
     }
 
-    fixLegacyDerivationPaths(accounts);
+    removeNonHardenedEd25519Indices(accounts);
 }
 
 nlohmann::json StoredKey::json() const {
