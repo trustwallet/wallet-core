@@ -298,6 +298,15 @@ TEST(WalletConsole, dumpXpub) {
     EXPECT_TRUE(res2.find("zpub6qvN3x2m4Q96SJJ8Q3ZRbCTm4mGdTny6u2hY8tTiyWznnjwc3rRYpHDb1gN9AAypB5m2x1WR954CLNqpLcAxkxt9x7LX9hKDGp9sGtZca7o") != string::npos);
 }
 
+TEST(WalletConsole, dumpXpubUnsupportedCoin) {
+    cmd.executeLine("setMnemonic " + mnemonic1);
+    cmd.executeLine("coin solana");
+    auto pos = outputss.str().length();
+    cmd.executeLine("dumpXpub");
+    string res = outputss.str().substr(pos);
+    EXPECT_TRUE(res.find("Error: cannot derive the extended public key") != string::npos);
+}
+
 TEST(WalletConsole, derive) {
     // Step-by-step derivation, mnemo -> pri -> pub -> addr
     cmd.executeLine("setMnemonic " + mnemonic1);

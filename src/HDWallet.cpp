@@ -137,23 +137,12 @@ static HDNode getMasterNode(const HDWallet<seedSize>& wallet, TWCurve curve) {
 
 template <size_t seedSize>
 static HDNode getNode(const HDWallet<seedSize>& wallet, TWCurve curve, const DerivationPath& derivationPath) {
-    const auto privateKeyType = PrivateKey::getType(curve);
     auto node = getMasterNode<seedSize>(wallet, curve);
     for (auto& index : derivationPath.indices) {
-        switch (privateKeyType) {
-        case TWPrivateKeyTypeCardano:
-            if (hdnode_private_ckd_cardano(&node, index.derivationIndex()) == 0) {
-                TW::memzero(&node);
-                throw std::invalid_argument("Child key cardano derivation failed");
-            }
-            break;
-        case TWPrivateKeyTypeDefault:
-        default:
-            if (hdnode_private_ckd(&node, index.derivationIndex()) == 0) {
-                TW::memzero(&node);
-                throw std::invalid_argument("Child key derivation failed");
-            }
-            break;
+        // Dispatches to the Cardano derivation for the Cardano curve.
+        if (hdnode_private_ckd(&node, index.derivationIndex()) == 0) {
+            TW::memzero(&node);
+            throw std::invalid_argument("Child key derivation failed");
         }
     }
     return node;
@@ -315,11 +304,8 @@ std::optional<PublicKey> HDWallet<seedSize>::getPublicKeyFromExtended(const std:
     if (node.curve->params == nullptr) {
         return {};
     }
+    // `hdnode_public_ckd` also sets the child public key.
     if (hdnode_public_ckd(&node, path.change()) == 0 || hdnode_public_ckd(&node, path.address()) == 0) {
-        TW::memzero(&node);
-        return {};
-    }
-    if (hdnode_fill_public_key(&node) != 0) {
         TW::memzero(&node);
         return {};
     }

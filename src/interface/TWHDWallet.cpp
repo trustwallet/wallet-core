@@ -125,13 +125,10 @@ struct TWPrivateKey *_Nullable TWHDWalletGetKeyByCurve(struct TWHDWallet *_Nonnu
     }
 }
 
-static TWString *_Nullable extendedKeyToTWString(const std::optional<std::string>& key) {
-    return key ? new std::string(*key) : nullptr;
-}
-
 TWString *_Nullable TWHDWalletGetExtendedPrivateKey(struct TWHDWallet *wallet, TWPurpose purpose, TWCoinType coin, TWHDVersion version) {
     try {
-        return extendedKeyToTWString(wallet->impl.getExtendedPrivateKey(purpose, coin, version));
+        const auto key = wallet->impl.getExtendedPrivateKey(purpose, coin, version);
+        return key ? TWStringCreateWithUTF8Bytes(key->c_str()) : nullptr;
     } catch (...) {
         return nullptr;
     }
@@ -139,7 +136,8 @@ TWString *_Nullable TWHDWalletGetExtendedPrivateKey(struct TWHDWallet *wallet, T
 
 TWString *_Nullable TWHDWalletGetExtendedPublicKey(struct TWHDWallet *wallet, TWPurpose purpose, TWCoinType coin, TWHDVersion version) {
     try {
-        return extendedKeyToTWString(wallet->impl.getExtendedPublicKey(purpose, coin, version));
+        const auto key = wallet->impl.getExtendedPublicKey(purpose, coin, version);
+        return key ? TWStringCreateWithUTF8Bytes(key->c_str()) : nullptr;
     } catch (...) {
         return nullptr;
     }
@@ -147,7 +145,8 @@ TWString *_Nullable TWHDWalletGetExtendedPublicKey(struct TWHDWallet *wallet, TW
 
 TWString *_Nullable TWHDWalletGetExtendedPrivateKeyAccount(struct TWHDWallet *wallet, TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) {
     try {
-        return extendedKeyToTWString(wallet->impl.getExtendedPrivateKeyAccount(purpose, coin, derivation, version, account));
+        const auto key = wallet->impl.getExtendedPrivateKeyAccount(purpose, coin, derivation, version, account);
+        return key ? TWStringCreateWithUTF8Bytes(key->c_str()) : nullptr;
     } catch (...) {
         return nullptr;
     }
@@ -155,7 +154,8 @@ TWString *_Nullable TWHDWalletGetExtendedPrivateKeyAccount(struct TWHDWallet *wa
 
 TWString *_Nullable TWHDWalletGetExtendedPublicKeyAccount(struct TWHDWallet *wallet, TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) {
     try {
-        return extendedKeyToTWString(wallet->impl.getExtendedPublicKeyAccount(purpose, coin, derivation, version, account));
+        const auto key = wallet->impl.getExtendedPublicKeyAccount(purpose, coin, derivation, version, account);
+        return key ? TWStringCreateWithUTF8Bytes(key->c_str()) : nullptr;
     } catch (...) {
         return nullptr;
     }
@@ -163,7 +163,8 @@ TWString *_Nullable TWHDWalletGetExtendedPublicKeyAccount(struct TWHDWallet *wal
 
 TWString *_Nullable TWHDWalletGetExtendedPrivateKeyDerivation(struct TWHDWallet *wallet, TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version) {
     try {
-        return extendedKeyToTWString(wallet->impl.getExtendedPrivateKeyDerivation(purpose, coin, derivation, version));
+        const auto key = wallet->impl.getExtendedPrivateKeyDerivation(purpose, coin, derivation, version);
+        return key ? TWStringCreateWithUTF8Bytes(key->c_str()) : nullptr;
     } catch (...) {
         return nullptr;
     }
@@ -171,7 +172,8 @@ TWString *_Nullable TWHDWalletGetExtendedPrivateKeyDerivation(struct TWHDWallet 
 
 TWString *_Nullable TWHDWalletGetExtendedPublicKeyDerivation(struct TWHDWallet *wallet, TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version) {
     try {
-        return extendedKeyToTWString(wallet->impl.getExtendedPublicKeyDerivation(purpose, coin, derivation, version));
+        const auto key = wallet->impl.getExtendedPublicKeyDerivation(purpose, coin, derivation, version);
+        return key ? TWStringCreateWithUTF8Bytes(key->c_str()) : nullptr;
     } catch (...) {
         return nullptr;
     }
