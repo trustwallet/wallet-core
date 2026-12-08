@@ -134,6 +134,18 @@ TEST(HDWallet, CardanoKeyFromEmptyEntropyThrows) {
     EXPECT_NO_THROW(wallet.getKey(TWCoinTypeEthereum, DerivationPath("m/44'/60'/0'/0/0")));
 }
 
+TEST(HDWallet, CardanoKeyWithPassphraseThrows) {
+    // Cardano (Icarus) keys are derived from entropy and ignore the BIP-39 passphrase, so a
+    // passphrase-protected wallet must be refused instead of exposing keys recoverable from the mnemonic alone.
+    const auto mnemonic = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
+    const auto path = DerivationPath("m/1852'/1815'/0'/0/0");
+    EXPECT_NO_THROW(HDWallet<>(mnemonic, "").getKey(TWCoinTypeCardano, path));
+    EXPECT_EXCEPTION(HDWallet<>(mnemonic, "secret").getKey(TWCoinTypeCardano, path), "Cannot derive a Cardano key: BIP-39 passphrase is not supported");
+
+    // Passphrase-aware coins are unaffected.
+    EXPECT_NO_THROW(HDWallet<>(mnemonic, "secret").getKey(TWCoinTypeEthereum, DerivationPath("m/44'/60'/0'/0/0")));
+}
+
 TEST(HDWallet, createFromMnemonicInvalid) {
     EXPECT_EXCEPTION(HDWallet("THIS IS AN INVALID MNEMONIC", gPassphrase), "Invalid mnemonic");
     EXPECT_EXCEPTION(HDWallet("", gPassphrase), "Invalid mnemonic");

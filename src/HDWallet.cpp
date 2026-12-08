@@ -121,6 +121,11 @@ static HDNode getMasterNode(const HDWallet<seedSize>& wallet, TWCurve curve) {
             // produce the same constant secret for every such wallet.
             throw std::invalid_argument("Cannot derive a Cardano key: mnemonic entropy is empty");
         }
+        if (!wallet.getPassphrase().empty()) {
+            // The Icarus root key is derived from entropy with an empty passphrase, so a BIP-39
+            // passphrase would be silently ignored and the mnemonic alone would recover the keys.
+            throw std::invalid_argument("Cannot derive a Cardano key: BIP-39 passphrase is not supported");
+        }
         uint8_t secret[CARDANO_SECRET_LENGTH];
         secret_from_entropy_cardano_icarus((const uint8_t*)"", 0, entropy.data(), int(entropy.size()), secret, nullptr);
         hdnode_from_secret_cardano(secret, &node);
