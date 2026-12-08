@@ -184,6 +184,14 @@ public:
     /// In case of multiple accounts, all of them will be updated.
     bool updateAddress(TWCoinType coin);
 
+    /// Rewrites derivation paths stored by older versions for Ed25519-family curves
+    /// (except Cardano), which silently skipped non-hardened steps during derivation.
+    /// Removing those steps gives exactly the key, and therefore the address, used before.
+    /// Does not need the password.
+    ///
+    /// \return true if at least one account was changed.
+    bool fixDerivationPaths();
+
     /// Decrypts the encoded private key.
     ///
     /// \returns the decoded private key.

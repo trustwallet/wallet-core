@@ -388,6 +388,22 @@ bool TWStoredKeyFixAddresses(struct TWStoredKey* _Nonnull key, TWData* _Nonnull 
 TW_EXPORT_METHOD
 bool TWStoredKeyUpdateAddress(struct TWStoredKey* _Nonnull key, enum TWCoinType coin);
 
+/// Migrates derivation paths stored by older versions for Ed25519-family curves (except Cardano).
+/// Older versions silently skipped non-hardened steps on these curves, e.g. Hedera `m/44'/3030'/0'/0'/0`
+/// was derived as `m/44'/3030'/0'/0'`. Current versions reject such paths, so the private key of
+/// an account stored with one of them can no longer be derived.
+/// This method removes the non-hardened steps, which keeps the same private key and address.
+/// It does not need the password, and calling it again changes nothing.
+///
+/// Call it right after loading or importing a stored key, before using its accounts,
+/// and save the key if it returns `true`.
+/// \note Derivation paths stored outside of the stored key are not migrated.
+///
+/// \param key Non-null pointer to a stored key
+/// \return `true` if at least one account was migrated and the key should be saved, `false` otherwise
+TW_EXPORT_METHOD
+bool TWStoredKeyFixDerivationPaths(struct TWStoredKey* _Nonnull key);
+
 /// Re-encrypts the key payload only when needed to fix currently supported
 /// encryption-parameter issues. At present, this is limited to correcting the
 /// Scrypt salt length when applicable; it does not generally upgrade other KDF
