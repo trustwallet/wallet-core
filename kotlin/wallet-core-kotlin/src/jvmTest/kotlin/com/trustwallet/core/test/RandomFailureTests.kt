@@ -14,8 +14,11 @@ import kotlin.test.assertTrue
  */
 class RandomFailureTests {
 
-    private val zeroEntropyMnemonic =
-        "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    // Mnemonics of all-zero entropy, 128 and 256 bits.
+    private val zeroEntropyMnemonics = listOf(
+        "abandon ".repeat(11) + "about",
+        "abandon ".repeat(23) + "art",
+    )
 
     // 128 + SIGABRT, what `std::terminate()` / `abort()` leaves as the exit code.
     private val abortExitCode = 134
@@ -34,18 +37,36 @@ class RandomFailureTests {
     private fun assertTerminated(result: ChildResult) {
         assertEquals(abortExitCode, result.exitCode, "child should terminate, output:\n${result.output}")
         assertFalse(result.output.contains(RandomFailureChild.MNEMONIC_PREFIX), "no wallet may be created:\n${result.output}")
-        assertFalse(result.output.contains(zeroEntropyMnemonic), "all-zero entropy must never be used:\n${result.output}")
+        zeroEntropyMnemonics.forEach {
+            assertFalse(result.output.contains(it), "all-zero entropy must never be used:\n${result.output}")
+        }
     }
+
+    private fun linesWithPrefix(output: String, prefix: String) =
+        output.lineSequence().filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }.toList()
 
     @Test
     fun testWorkingSecureRandomCreatesRandomWallet() {
         val result = runChild("normal")
         assertEquals(0, result.exitCode, result.output)
-        val mnemonic = result.output.lineSequence()
-            .first { it.startsWith(RandomFailureChild.MNEMONIC_PREFIX) }
-            .removePrefix(RandomFailureChild.MNEMONIC_PREFIX)
-        assertEquals(12, mnemonic.split(" ").size, mnemonic)
-        assertNotEquals(zeroEntropyMnemonic, mnemonic)
+
+        val entropies = linesWithPrefix(result.output, RandomFailureChild.ENTROPY_PREFIX)
+        val mnemonics = linesWithPrefix(result.output, RandomFailureChild.MNEMONIC_PREFIX)
+        assertEquals(RandomFailureChild.WALLET_COUNT, entropies.size, result.output)
+        assertEquals(RandomFailureChild.WALLET_COUNT, mnemonics.size, result.output)
+
+        entropies.forEach { entropy ->
+            assertEquals(64, entropy.length, entropy) // 32 bytes, hex
+            // A half left at zero means random_buffer did not fill the whole buffer.
+            assertNotEquals("0".repeat(32), entropy.take(32), "first half not filled: $entropy")
+            assertNotEquals("0".repeat(32), entropy.drop(32), "second half not filled: $entropy")
+        }
+        assertNotEquals(entropies[0], entropies[1], "random_buffer returned the same bytes twice")
+
+        mnemonics.forEach { mnemonic ->
+            assertEquals(24, mnemonic.split(" ").size, mnemonic)
+            assertFalse(mnemonic in zeroEntropyMnemonics, mnemonic)
+        }
     }
 
     @Test
