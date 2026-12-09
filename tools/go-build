@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+#
+# Prepares go/pkg/walletcore for local development and testing:
+#  - copies the C headers next to the Go files (cgo needs them there),
+#  - merges the static libraries of a native build into libwalletcore_<os>_<arch>.a.
+#
+# Prerequisites: `tools/generate-files native` and a CMake build of the TrustWalletCore target
+# (e.g. `cmake -H. -Bbuild -DCMAKE_BUILD_TYPE=Release && make -Cbuild TrustWalletCore`).
+#
+# Usage: tools/go-build [-h | --help]
+# Environment:
+#   BUILD_DIR  CMake build folder (default: build)
+#   RUST_LIB   path to libwallet_core_rs.a (default: rust/target/release/libwallet_core_rs.a)
+#   PROTOBUF   path to libprotobuf.a (default: $BUILD_DIR/libprotobuf.a, else build/local/lib/libprotobuf.a)
+#
+# Then run: cd go && go test ./...
+
+set -e
+
+if [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
+    sed -n '2,/^# Then run/p' "$0" | sed 's/^# \{0,1\}//'
+    exit 0
+fi
+
+BUILD_DIR="${BUILD_DIR:-build}"
+RUST_LIB="${RUST_LIB:-rust/target/release/libwallet_core_rs.a}"
+PKG_DIR="go/pkg/walletcore"
+
+case "$(uname -s)" in
+    Darwin) GOOS_NAME=darwin ;;
+    Linux) GOOS_NAME=linux ;;
+    *) echo "Unsupported OS: $(uname -s)" >&2; exit 1 ;;
+esac
+case "$(uname -m)" in
+    arm64|aarch64) GOARCH_NAME=arm64 ;;
+    x86_64|amd64) GOARCH_NAME=amd64 ;;
+    *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+esac
+
+if [ -z "$PROTOBUF" ]; then
+    if [ -f "$BUILD_DIR/libprotobuf.a" ]; then
+        PROTOBUF="$BUILD_DIR/libprotobuf.a"
+    else
+        PROTOBUF="build/local/lib/libprotobuf.a"
+    fi
+fi
+
+LIBS=("$BUILD_DIR/libTrustWalletCore.a" "$BUILD_DIR/trezor-crypto/libTrezorCrypto.a" "$PROTOBUF" "$RUST_LIB")
+for lib in "${LIBS[@]}"; do
+    if [ ! -f "$lib" ]; then
+        echo "Missing $lib, build it first (see the header of this script)" >&2
+        exit 1
+    fi
+done
+
+if ! ls "$PKG_DIR"/*_gen.go >/dev/null 2>&1; then
+    echo "No generated Go files in $PKG_DIR, run tools/generate-files first" >&2
+    exit 1
+fi
+
+echo "Copying headers..."
+cp include/TrustWalletCore/*.h "$PKG_DIR/"
+
+OUT="$PKG_DIR/libwalletcore_${GOOS_NAME}_${GOARCH_NAME}.a"
+echo "Merging static libraries into $OUT..."
+rm -f "$OUT"
+if [ "$GOOS_NAME" = "darwin" ]; then
+    libtool -static -o "$OUT" "${LIBS[@]}"
+    strip -S -x "$OUT"
+else
+    {
+        echo "CREATE $OUT"
+        for lib in "${LIBS[@]}"; do echo "ADDLIB $lib"; done
+        echo "SAVE"
+        echo "END"
+    } | ar -M
+    strip --strip-debug "$OUT"
+fi
+
+if command -v gofmt >/dev/null; then
+    gofmt -w "$PKG_DIR"/*_gen.go
+fi
+
+echo "Done. Run: cd go && go test ./..."

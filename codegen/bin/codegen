@@ -23,6 +23,7 @@ options.jni_c = true
 options.wasm_cpp = true
 options.ts_declaration = true
 options.kotlin = true
+options.go = true
 
 OptionParser.new do |opts|
   opts.banner = 'Usage: codegen [options]'
@@ -53,6 +54,9 @@ OptionParser.new do |opts|
   end
   opts.on('-k', '--kotlin', "Generate Kotlin code. Default: #{options.kotlin}") do |v|
     options.kotlin = v
+  end
+  opts.on('-g', '--go', "Generate Go (cgo) code. Default: #{options.go}") do |v|
+    options.go = v
   end
   opts.on_tail('-h', '--help', 'Show this message') do
     puts opts
@@ -101,4 +105,7 @@ if options.kotlin
   generator.render_kotlin_js_accessors
   generator.render_kotlin_jni_h
   generator.render_kotlin_jni_c
+end
+if options.go
+  generator.render_go
 end

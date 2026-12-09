@@ -1,0 +1,31 @@
+<%  name = entity.name -%>
+<%  comment = GoHelper.comment(entity.comment) -%>
+<%  unless comment.empty? -%>
+<%= comment %>
+<%  end -%>
+type <%= name %> <%= GoHelper.enum_type(entity) %>
+
+const (
+<%  GoHelper.enum_values(entity).each do |c, value| -%>
+	<%= name %><%= c.name %> <%= name %> = <%= value %>
+<%  end -%>
+)
+<%  if GoHelper.enum_has_strings?(entity) -%>
+
+// String returns the textual name of the value.
+func (o <%= name %>) String() string {
+	switch o {
+<%    entity.cases.each do |c| -%>
+	case <%= name %><%= c.name %>:
+		return <%= c.string %>
+<%    end -%>
+	}
+	return ""
+}
+<%  end -%>
+<%  (entity.methods + entity.properties).each do |method| %>
+<%=   render('go/function.erb', { file: locals[:file], method: method, params: method.parameters.drop(1), name: method.name, receiver: "(o #{name}) ", receiver_arg: "C.enum_TW#{name}(o)", keep_alive: nil }) -%>
+<%  end -%>
+<%  (entity.static_methods + entity.static_properties).each do |method| %>
+<%=   render('go/function.erb', { file: locals[:file], method: method, params: method.parameters, name: "#{name}#{method.name}", receiver: '', receiver_arg: nil, keep_alive: nil }) -%>
+<%  end -%>

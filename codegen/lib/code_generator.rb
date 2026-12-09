@@ -9,6 +9,7 @@ require 'wasm_cpp_helper'
 require 'ts_helper'
 require 'kotlin_helper'
 require 'kotlin_jni_helper'
+require 'go_helper'
 
 # Code generation
 class CodeGenerator
@@ -131,6 +132,23 @@ class CodeGenerator
 
   def render_kotlin_jni_c
     render_template(header: 'copyright_header.erb', template: 'kotlin_jni_c.erb', output_subfolder: 'kotlin/wallet-core-kotlin/src/commonAndroidJvmMain/cpp/generated', extension: 'c')
+  end
+
+  # Generates the cgo wrappers, one `<entity>_gen.go` file per header. Stale generated files are removed;
+  # hand-written files in the same folder are left alone.
+  def render_go
+    folder = File.join(output_folder, 'go/pkg/walletcore')
+    FileUtils.mkdir_p folder
+    Dir.glob(File.join(folder, '*_gen.go')).each { |f| File.delete(f) }
+
+    @entities.zip(files) do |entity, file|
+      @entity = entity
+      code = render('go/header.erb', { file: file }) + "\n" + render('go/go.erb', { file: file })
+      File.write(File.join(folder, GoHelper.file_name(entity)), code)
+    end
+
+    # Cosmetic: align const blocks and struct fields. Skipped when Go is not installed.
+    system('gofmt', '-w', folder, err: File::NULL) if system('command -v gofmt > /dev/null 2>&1')
   end
 
   def render(file, locals = {})

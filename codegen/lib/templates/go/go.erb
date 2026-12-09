@@ -1,0 +1,5 @@
+<%  if entity.is_a?(EnumDecl) -%>
+<%=   render('go/enum.erb', locals) -%>
+<%  else -%>
+<%=   render('go/class.erb', locals) -%>
+<%  end -%>
