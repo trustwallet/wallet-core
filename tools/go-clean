@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#
+# Removes everything generated or built for the Go bindings (all of it is gitignored):
+#  - go/pkg/walletcore/*_gen.go   generated wrappers
+#  - go/pkg/walletcore/native/    copied headers and the merged static library
+#  - go/pkg/protos/               generated protobuf packages
+#
+# Usage: tools/go-clean
+
+set -e
+
+if [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
+    sed -n '2,/^# Usage/p' "$0" | sed 's/^# \{0,1\}//'
+    exit 0
+fi
+
+cd "$(dirname "$0")/.."
+
+rm -f go/pkg/walletcore/*_gen.go
+rm -rf go/pkg/walletcore/native go/pkg/protos
+echo "Go generated files and native artifacts removed."

@@ -6,5 +6,5 @@ package walletcore
 
 // libstdc++ and the unwinder are bundled into the archive by the release build.
 
-// #cgo LDFLAGS: ${SRCDIR}/libwalletcore_linux_arm64.a -lm -ldl -lpthread
+// #cgo LDFLAGS: ${SRCDIR}/native/libwalletcore_linux_arm64.a -lm -ldl -lpthread
 import "C"

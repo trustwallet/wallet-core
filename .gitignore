@@ -37,8 +37,7 @@ codegen-v2/bindings/
 
 # Go bindings (generated; hand-written files in the same folder stay tracked)
 go/pkg/walletcore/*_gen.go
-go/pkg/walletcore/TW*.h
-go/pkg/walletcore/*.a
+go/pkg/walletcore/native/
 go/pkg/protos/
 
 src/Generated/*.h

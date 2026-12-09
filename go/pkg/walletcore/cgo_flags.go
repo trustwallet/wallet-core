@@ -4,7 +4,7 @@
 
 package walletcore
 
-// The C headers (TW*.h) live next to the Go files.
+// The C headers (TW*.h) and the static library live in native/ (build artifacts, not tracked).
 
-// #cgo CFLAGS: -I${SRCDIR}
+// #cgo CFLAGS: -I${SRCDIR}/native
 import "C"

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
 # Prepares go/pkg/walletcore for local development and testing:
-#  - copies the C headers next to the Go files (cgo needs them there),
-#  - merges the static libraries of a native build into libwalletcore_<os>_<arch>.a.
+#  - copies the C headers into go/pkg/walletcore/native/,
+#  - merges the static libraries of a native build into native/libwalletcore_<os>_<arch>.a.
+# Remove everything it and the generator produce with tools/go-clean.
 #
 # Prerequisites: `tools/generate-files native` and a CMake build of the TrustWalletCore target
 # (e.g. `cmake -H. -Bbuild -DCMAKE_BUILD_TYPE=Release && make -Cbuild TrustWalletCore`).
@@ -25,6 +26,7 @@ fi
 BUILD_DIR="${BUILD_DIR:-build}"
 RUST_LIB="${RUST_LIB:-rust/target/release/libwallet_core_rs.a}"
 PKG_DIR="go/pkg/walletcore"
+NATIVE_DIR="$PKG_DIR/native"
 
 case "$(uname -s)" in
     Darwin) GOOS_NAME=darwin ;;
@@ -59,9 +61,10 @@ if ! ls "$PKG_DIR"/*_gen.go >/dev/null 2>&1; then
 fi
 
 echo "Copying headers..."
-cp include/TrustWalletCore/*.h "$PKG_DIR/"
+mkdir -p "$NATIVE_DIR"
+cp include/TrustWalletCore/*.h "$NATIVE_DIR/"
 
-OUT="$PKG_DIR/libwalletcore_${GOOS_NAME}_${GOARCH_NAME}.a"
+OUT="$NATIVE_DIR/libwalletcore_${GOOS_NAME}_${GOARCH_NAME}.a"
 echo "Merging static libraries into $OUT..."
 rm -f "$OUT"
 if [ "$GOOS_NAME" = "darwin" ]; then

@@ -4,5 +4,5 @@
 
 package walletcore
 
-// #cgo LDFLAGS: ${SRCDIR}/libwalletcore_darwin_arm64.a -lc++ -framework CoreFoundation -framework Security -liconv
+// #cgo LDFLAGS: ${SRCDIR}/native/libwalletcore_darwin_arm64.a -lc++ -framework CoreFoundation -framework Security -liconv
 import "C"
