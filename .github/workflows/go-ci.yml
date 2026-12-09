@@ -1,0 +1,95 @@
+name: Go CI
+
+on:
+  push:
+    branches: [ dev, master ]
+    paths:
+      - 'go/**'
+      - 'codegen/**'
+      - 'include/**'
+      - 'src/proto/**'
+      - 'registry.json'
+      - 'tools/generate-files'
+      - 'tools/go-build'
+      - '.github/workflows/go-ci.yml'
+  pull_request:
+    branches: [ dev, master ]
+    paths:
+      - 'go/**'
+      - 'codegen/**'
+      - 'include/**'
+      - 'src/proto/**'
+      - 'registry.json'
+      - 'tools/generate-files'
+      - 'tools/go-build'
+      - '.github/workflows/go-ci.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go/go.mod
+    - name: Install protoc-gen-go
+      run: |
+        go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
+        echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+    - name: Install system dependencies
+      run: |
+        tools/install-sys-dependencies-linux
+        tools/install-rust-dependencies
+    - name: Cache internal dependencies
+      id: internal_cache
+      uses: actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+      with:
+        path: build/local
+        key: ${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/install-sys-dependencies-linux') }}-internal-${{ hashFiles('tools/install-dependencies') }}-${{ hashFiles('tools/dependencies-version') }}
+    - name: Install internal dependencies
+      run: |
+        tools/install-dependencies
+      env:
+        CC: /usr/bin/clang
+        CXX: /usr/bin/clang++
+      if: steps.internal_cache.outputs.cache-hit != 'true'
+
+    - name: Cache Rust
+      uses: Swatinem/rust-cache@779680da715d629ac1d338a641029a2f4372abb5 # v2.8.2
+      with:
+        workspaces: |
+          rust
+
+    - name: Codegen unit tests
+      run: |
+        tools/codegen-test
+    - name: Code generation
+      run: |
+        tools/generate-files native
+      env:
+        CC: /usr/bin/clang
+        CXX: /usr/bin/clang++
+    - name: Build native library
+      run: |
+        cmake -H. -Bbuild -DCMAKE_BUILD_TYPE=Release -DTW_UNITY_BUILD=ON -GNinja
+        ninja -Cbuild TrustWalletCore
+      env:
+        CC: /usr/bin/clang
+        CXX: /usr/bin/clang++
+    - name: Prepare Go package
+      run: |
+        tools/go-build
+    - name: Go checks
+      working-directory: go
+      run: |
+        test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+        go vet ./...
+    - name: Go tests
+      working-directory: go
+      run: |
+        go test -race -count=1 ./...

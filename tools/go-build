@@ -68,6 +68,15 @@ if [ "$GOOS_NAME" = "darwin" ]; then
     libtool -static -o "$OUT" "${LIBS[@]}"
     strip -S -x "$OUT"
 else
+    # Bundle libstdc++ and the unwinder, like the release build, so Go consumers need no C++ runtime.
+    for runtime_lib in libstdc++.a libgcc_eh.a; do
+        path="$(gcc -print-file-name=$runtime_lib)"
+        if [ -f "$path" ]; then
+            LIBS+=("$path")
+        else
+            echo "WARNING: $runtime_lib not found, not bundled" >&2
+        fi
+    done
     {
         echo "CREATE $OUT"
         for lib in "${LIBS[@]}"; do echo "ADDLIB $lib"; done
