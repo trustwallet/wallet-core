@@ -8,3 +8,6 @@ package walletcore
 
 // #cgo CFLAGS: -I${SRCDIR}/native
 import "C"
+
+// Makes `go mod vendor` include native/ (headers and the static library).
+import _ "trustwallet.ghe.com/trustwallet/wallet-core-go/pkg/walletcore/native"

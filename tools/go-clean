@@ -2,7 +2,7 @@
 #
 # Removes everything generated or built for the Go bindings (all of it is gitignored):
 #  - go/pkg/walletcore/*_gen.go   generated wrappers
-#  - go/pkg/walletcore/native/    copied headers and the merged static library
+#  - go/pkg/walletcore/native/    copied headers and the merged static library (keeps doc.go)
 #  - go/pkg/protos/               generated protobuf packages
 #
 # Usage: tools/go-clean
@@ -17,5 +17,6 @@ fi
 cd "$(dirname "$0")/.."
 
 rm -f go/pkg/walletcore/*_gen.go
-rm -rf go/pkg/walletcore/native go/pkg/protos
+find go/pkg/walletcore/native -mindepth 1 ! -name doc.go -delete 2>/dev/null || true
+rm -rf go/pkg/protos
 echo "Go generated files and native artifacts removed."
