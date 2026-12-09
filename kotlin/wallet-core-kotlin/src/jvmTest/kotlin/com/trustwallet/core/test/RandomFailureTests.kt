@@ -6,7 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
  * `jni/cpp/Random.cpp` must never hand out non-random bytes: if the platform `SecureRandom` fails,
@@ -25,13 +25,25 @@ class RandomFailureTests {
 
     private class ChildResult(val exitCode: Int, val output: String)
 
+    private companion object {
+        const val CHILD_TIMEOUT_MINUTES = 2L
+    }
+
     private fun runChild(mode: String, vararg jvmArgs: String): ChildResult {
         val java = File(System.getProperty("java.home"), "bin/java").path
         val command = listOf(java, *jvmArgs, "-cp", System.getProperty("java.class.path"), RandomFailureChild::class.java.name, mode)
-        val process = ProcessBuilder(command).redirectErrorStream(true).start()
-        val output = process.inputStream.bufferedReader().readText()
-        assertTrue(process.waitFor(2, TimeUnit.MINUTES), "child JVM did not exit")
-        return ChildResult(process.exitValue(), output)
+        // Output goes to a file so that waiting is bounded: reading the pipe would block for as long as a hung child lives.
+        val outputFile = File.createTempFile("random-failure-child", ".log")
+        try {
+            val process = ProcessBuilder(command).redirectErrorStream(true).redirectOutput(outputFile).start()
+            if (!process.waitFor(CHILD_TIMEOUT_MINUTES, TimeUnit.MINUTES)) {
+                process.destroyForcibly().waitFor()
+                fail("child JVM did not exit, output:\n${outputFile.readText()}")
+            }
+            return ChildResult(process.exitValue(), outputFile.readText())
+        } finally {
+            outputFile.delete()
+        }
     }
 
     private fun assertTerminated(result: ChildResult) {
