@@ -9,6 +9,7 @@
 #include "../HDWallet.h"
 #include "../Keystore/StoredKey.h"
 #include "../HexCoding.h"
+#include <algorithm>
 #include <stdexcept>
 #include <cassert>
 
@@ -242,7 +243,7 @@ TWData* _Nullable TWStoredKeyDecryptPrivateKey(struct TWStoredKey* _Nonnull key,
     try {
         const auto& passwordData = *static_cast<const TW::Data*>(password); // no copy of the password to wipe
         const auto data = key->impl.payload.decrypt(passwordData);
-        return TWDataCreateWithBytes(data.data(), data.size());
+        return TWDataCreateWithBytes(data.get().data(), data.get().size());
     } catch (...) {
         return nullptr;
     }
@@ -252,7 +253,7 @@ TWString* _Nullable TWStoredKeyDecryptPrivateKeyEncoded(struct TWStoredKey* _Non
     try {
         const auto& passwordData = *static_cast<const TW::Data*>(password); // no copy of the password to wipe
         const auto encodedStr = key->impl.decryptPrivateKeyEncoded(passwordData);
-        return TWStringCreateWithUTF8Bytes(encodedStr.c_str());
+        return TWStringCreateWithUTF8Bytes(encodedStr.get().c_str());
     } catch (...) {
         return nullptr;
     }
@@ -266,8 +267,9 @@ TWString* _Nullable TWStoredKeyDecryptMnemonic(struct TWStoredKey* _Nonnull key,
     try {
         const auto& passwordData = *static_cast<const TW::Data*>(password); // no copy of the password to wipe
         const auto data = key->impl.payload.decrypt(passwordData);
-        const auto string = std::string(data.begin(), data.end());
-        return TWStringCreateWithUTF8Bytes(string.c_str());
+        // Legacy keystores store the mnemonic NUL-terminated; stop at the first NUL.
+        const auto end = std::ranges::find(data.get(), 0);
+        return TWStringCreateWithRawBytes(data.get().data(), static_cast<std::size_t>(end - data.get().begin()));
     } catch (...) {
         return nullptr;
     }
