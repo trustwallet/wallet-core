@@ -38,7 +38,7 @@ struct Result {
   private:
     static_assert(!std::is_same<E, void>::value, "void error type is not allowed");
     static constexpr size_t Size = sizeof(T) > sizeof(E) ? sizeof(T) : sizeof(E);
-    static constexpr size_t Align = sizeof(T) > sizeof(E) ? alignof(T) : alignof(E);
+    static constexpr size_t Align = alignof(T) > alignof(E) ? alignof(T) : alignof(E);
     using Storage = typename std::aligned_storage<Size, Align>::type;
 
     /// Wether the operation succeeded.
