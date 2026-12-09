@@ -1,0 +1,14 @@
+# cargo deny policy for the QCore post quantum crate.
+
+[advisories]
+# RUSTSEC-2026-0387 is a timing variability advisory in crypto-bigint 0.5, pulled transitively
+# through k256 0.13, the same version the rest of wallet-core uses. The fix needs the k256 0.14 line
+# across the whole workspace, so it is tracked at that level rather than forked for this crate alone.
+# It is recorded here as an explicit, documented risk acceptance, not a silent ignore.
+ignore = ["RUSTSEC-2026-0387"]
+
+[bans]
+multiple-versions = "warn"
+
+[licenses]
+allow = ["Apache-2.0", "MIT", "BSD-3-Clause", "Unicode-3.0", "Unicode-DFS-2016"]
