@@ -10,6 +10,15 @@ const (
 	<%= name %><%= c.name %> <%= name %> = <%= value %>
 <%  end -%>
 )
+
+// <%= name %>Values returns all known values of <%= name %>, in declaration order.
+func <%= name %>Values() []<%= name %> {
+	return []<%= name %>{
+<%  entity.cases.each do |c| -%>
+		<%= name %><%= c.name %>,
+<%  end -%>
+	}
+}
 <%  if GoHelper.enum_has_strings?(entity) -%>
 
 // String returns the textual name of the value.
