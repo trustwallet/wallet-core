@@ -65,13 +65,20 @@ void random_buffer(uint8_t *buf, size_t len) {
         std::terminate();
     }
 
+    // Threads coming from Java are already attached and must stay attached. Only a native thread
+    // gets attached here, and it is detached again before returning.
     JNIEnv *env = nullptr;
+    bool attachedHere = false;
+    jint state = cachedJVM->GetEnv((void **) &env, JNI_VERSION_1_2);
+    if (state == JNI_EDETACHED) {
 #if defined(__ANDROID__) || defined(ANDROID)
-    jint attached = cachedJVM->AttachCurrentThread(&env, nullptr);
+        state = cachedJVM->AttachCurrentThread(&env, nullptr);
 #else
-    jint attached = cachedJVM->AttachCurrentThread((void **) &env, nullptr);
+        state = cachedJVM->AttachCurrentThread((void **) &env, nullptr);
 #endif
-    if (attached != JNI_OK || env == nullptr) {
+        attachedHere = true;
+    }
+    if (state != JNI_OK || env == nullptr) {
         // Critical: cannot reach the Java random source
         std::terminate();
     }
@@ -106,4 +113,8 @@ void random_buffer(uint8_t *buf, size_t len) {
     env->DeleteLocalRef(array);
     env->DeleteLocalRef(random);
     env->DeleteLocalRef(secureRandomClass);
+
+    if (attachedHere) {
+        cachedJVM->DetachCurrentThread();
+    }
 }
