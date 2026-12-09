@@ -64,7 +64,8 @@ type ptrMessage[O any] interface {
 	proto.Message
 }
 
-// ErrNilOutput is returned when the native library returns no output.
+// ErrNilOutput is returned when the native library returns no output (NULL or empty), e.g. when the transaction
+// compiler fails or the coin does not support planning.
 var ErrNilOutput = errors.New("walletcore: native call returned no output")
 
 // SigningError is returned by the typed helpers when the native library reports a failure inside its output
@@ -95,7 +96,10 @@ func outputError(msg proto.Message) error {
 	if number == 0 {
 		return nil
 	}
-	e := &SigningError{Code: int32(number), Name: string(fd.Enum().Values().ByNumber(number).Name())}
+	e := &SigningError{Code: int32(number), Name: fmt.Sprint(number)}
+	if v := fd.Enum().Values().ByNumber(number); v != nil {
+		e.Name = string(v.Name())
+	}
 	if mf := fields.ByName("error_message"); mf != nil && mf.Kind() == protoreflect.StringKind {
 		e.Message = m.Get(mf).String()
 	}
@@ -113,7 +117,7 @@ func call[O any, PO ptrMessage[O]](input proto.Message, native func([]byte) []by
 	defer clear(data)
 
 	raw := native(data)
-	if raw == nil {
+	if len(raw) == 0 {
 		return nil, ErrNilOutput
 	}
 	out := new(O)
