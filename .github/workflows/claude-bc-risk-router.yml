@@ -12,73 +12,61 @@ on:
 
 env:
   BC_SIGNOFF_MIN_CHARS: 60
+  # Persistence-sensitive paths, one regex per line, matched against the PR's changed
+  # files. Any match warrants a BC audit — the auditor decides what's risky, not these
+  # patterns. Both jobs read this list so the gate never depends on the reminder comment.
+  BC_HOT_PATHS: |
+    ^src/Keystore/
+    ^src/proto/
+    ^include/TrustWalletCore/
+    ^registry\.json$
+    ^src/PrivateKey
+    ^src/PublicKey
+    ^src/HDWallet
+    ^swift/Sources/KeyStore
+    ^swift/Sources/Wallet\.swift$
+    ^swift/Sources/Watch\.swift$
+    ^wasm/src/keystore/
+    (^|/)Migration
+    (^|/)StoredKey
+    (^|/)backup/
+    (^|/)schema[^/]*\.sql$
 
 jobs:
   scan-and-flag:
     if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     permissions:
-      # scan-and-flag only reads the tree and posts a comment on the PR. Commenting on a
-      # pull request needs pull-requests: write — issues: write covers real issues only,
-      # and the API answers 403 for a PR without it.
-      contents: read
+      # scan-and-flag only lists the PR's files and posts a comment on the PR. Commenting
+      # on a pull request needs pull-requests: write — issues: write covers real issues
+      # only, and the API answers 403 for a PR without it.
       issues: write
       pull-requests: write
-    outputs:
-      flags: ${{ steps.scan.outputs.flags }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Detect hot-path changes
-        id: scan
-        run: |
-          set -e
-          BASE="origin/${{ github.base_ref }}"
-
-          # Any change to a persistence-sensitive path warrants a BC audit.
-          # The auditor decides what's risky — not grep patterns.
-          CHANGED=$(git diff --name-only "$BASE"...HEAD -- \
-            'src/Keystore/' \
-            'src/proto/' \
-            'include/TrustWalletCore/' \
-            'registry.json' \
-            'src/PrivateKey*' \
-            'src/PublicKey*' \
-            'src/HDWallet*' \
-            'swift/Sources/KeyStore*' \
-            'swift/Sources/Wallet.swift' \
-            'swift/Sources/Watch.swift' \
-            'wasm/src/keystore/' \
-            '**/Migration*' \
-            '**/StoredKey*' \
-            '**/backup/**' \
-            '**/schema*.sql' \
-            2>/dev/null || true)
-
-          if [ -n "$CHANGED" ]; then
-            echo "flags=$(echo "$CHANGED" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
-          else
-            echo "flags=" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Post reminder comment (once per PR)
-        if: steps.scan.outputs.flags != ''
-        uses: actions/github-script@v7
-        env:
-          FLAGS: ${{ steps.scan.outputs.flags }}
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
           script: |
-            const changedFiles = (process.env.FLAGS || '').trim().split(/\s+/).filter(Boolean);
-            const marker = '<!-- bc-risk-router:reminder -->';
+            const hotPaths = process.env.BC_HOT_PATHS.trim().split('\n').map(p => new RegExp(p.trim()));
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number,
+              per_page: 100,
+            });
+            const changedFiles = files
+              .flatMap(f => [f.filename, f.previous_filename].filter(Boolean))
+              .filter(f => hotPaths.some(re => re.test(f)));
+            if (changedFiles.length === 0) return;
 
-            const { data: comments } = await github.rest.issues.listComments({
+            const marker = '<!-- bc-risk-router:reminder -->';
+            const comments = await github.paginate(github.rest.issues.listComments, {
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
+              per_page: 100,
             });
-            if (comments.some(c => c.body.includes(marker))) return;
+            if (comments.some(c => c.user.login === 'github-actions[bot]' && c.body.includes(marker))) return;
 
             const base = context.payload.pull_request.base.ref;
 
@@ -144,13 +132,13 @@ jobs:
               '',
               `This PR touches persistence-sensitive files: ${changedFiles.map(f => `\`${f}\``).join(', ')}.`,
               '',
-              'Post a comment with one of:',
+              'The PR author runs the audit and posts its output. A reviewer with write access who is **not the PR author** then signs off with a comment containing one of:',
               '- `[bc-check: Pass]` — audit run, **Verdict: SAFE**. Must include audit output.',
               '- `[bc-check: Mitigated]` — audit found RISK or BLOCKER; **you fixed it in code**. Must include the post-fix audit output.',
               '- `[bc-check: Risk-Accepted]` — audit found RISK or BLOCKER; **investigation confirms blast radius is effectively zero** (no user data in the wild can trigger it). Must include audit output + explicit evidence (who confirmed it, what data or reasoning).',
               "- `[bc-check: N/A]` — scanner fired on a file with **zero BC relevance** (comment edit, test fixture, renamed variable). **Invalid if the audit found a real risk.**",
               '',
-              'Each token must be accompanied by >=${{ env.BC_SIGNOFF_MIN_CHARS }} chars of reasoning. The reasoning must be fresh — posted or edited at or after the HEAD commit.',
+              'Each token must be accompanied by >=${{ env.BC_SIGNOFF_MIN_CHARS }} chars of reasoning and must name the PR\'s current HEAD commit SHA (at least 7 characters). After new commits are pushed, edit the sign-off to name the new HEAD SHA.',
               '',
               "**Why audit evidence is required for Pass / Mitigated:** humans don't reliably ask the right BC question on every PR. AI being in the loop is the whole point of this gate. The bot does not judge whether your reasoning is *correct* — reviewers do, like any other code review.",
               '',
@@ -164,39 +152,45 @@ jobs:
               '',
               '</details>',
               '',
-              'Merge is blocked by `verify-bc-check-comment` until a tagged comment is posted.',
+              'Merge is blocked by `verify-bc-check-comment` until a valid sign-off is posted.',
             ].join('\n');
 
-            await github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body
-            });
+            // Fork PRs get a read-only token and cannot comment. That's fine: the gate in
+            // verify-bc-check-comment does not depend on this reminder, and its failure
+            // message lists the same requirements.
+            try {
+              await github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body
+              });
+            } catch (e) {
+              core.warning(`Could not post BC reminder (${e.status}); verify-bc-check-comment still enforces the gate.`);
+            }
 
   verify-bc-check-comment:
     runs-on: ubuntu-24.04
     if: always()
     permissions:
-      # verify-bc-check-comment only reads: pulls.get, issues.listComments,
-      # repos.getCommit. It reports via core.setFailed, not via the API.
-      contents: read
+      # verify-bc-check-comment only reads: pulls.get, pulls.listFiles,
+      # issues.listComments, repos.getCollaboratorPermissionLevel (metadata).
+      # It reports via core.setFailed, not via the API.
       issues: read
       pull-requests: read
     steps:
       - name: Verify sign-off token
-        uses: actions/github-script@v7
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
           script: |
+            const { owner, repo } = context.repo;
             let prNumber, pr;
             if (context.payload.pull_request) {
               pr = context.payload.pull_request;
               prNumber = pr.number;
             } else if (context.payload.issue && context.payload.issue.pull_request) {
               prNumber = context.payload.issue.number;
-              const { data } = await github.rest.pulls.get({
-                owner: context.repo.owner, repo: context.repo.repo, pull_number: prNumber
-              });
+              const { data } = await github.rest.pulls.get({ owner, repo, pull_number: prNumber });
               pr = data;
             } else {
               core.info('Not a PR-related event; skipping.');
@@ -212,34 +206,23 @@ jobs:
               return;
             }
 
-            // Fetch comments early — needed for both the reminder-gate check and sign-off search.
-            const { data: comments } = await github.rest.issues.listComments({
-              issue_number: prNumber,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+            // Decide from the PR's own file list rather than the reminder comment: fork PRs
+            // cannot post the reminder, and anyone can post or pre-empt a comment.
+            const hotPaths = process.env.BC_HOT_PATHS.trim().split('\n').map(p => new RegExp(p.trim()));
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner, repo, pull_number: prNumber, per_page: 100,
             });
-
-            // Gate on the reminder comment's presence. This job runs independently of
-            // scan-and-flag (no `needs` dependency) so that it fires on every
-            // issue_comment event. The cascade that enforces the gate on PR open is:
-            // scan-and-flag posts the reminder → that triggers an issue_comment event
-            // → this job runs, finds the reminder, and fails until a sign-off exists.
-            const reminderMarker = '<!-- bc-risk-router:reminder -->';
-            const hasReminder = comments.some(c => c.body.includes(reminderMarker));
-            if (!hasReminder) {
-              core.info('No BC-risk reminder posted; nothing to verify.');
+            const changedFiles = files
+              .flatMap(f => [f.filename, f.previous_filename].filter(Boolean))
+              .filter(f => hotPaths.some(re => re.test(f)));
+            if (changedFiles.length === 0) {
+              core.info('No persistence-sensitive files changed; nothing to verify.');
               return;
             }
 
-            // Sign-off must be at least as recent as the HEAD commit, otherwise
-            // it was made against a stale diff (e.g. before a fix push or before
-            // additional changes requested by a reviewer).
-            const { data: headCommit } = await github.rest.repos.getCommit({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              ref: pr.head.sha,
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number: prNumber, per_page: 100,
             });
-            const headCommitTime = new Date(headCommit.commit.committer.date);
 
             const minChars = parseInt(process.env.BC_SIGNOFF_MIN_CHARS || '60', 10);
             const tokenRegex = /\[bc-check:\s*(Pass|Mitigated|Risk-Accepted|N\/A)\]/i;
@@ -247,34 +230,69 @@ jobs:
             // N/A does not, but is invalid when the audit contains a real risk verdict.
             const auditEvidenceRegex = /(^|\n)#\s*BC-risk audit\b|(^|\n)\s*Verdict\s*:/i;
             const riskVerdictRegex = /Verdict\s*[:\-]\s*(RISK|BLOCKER)\b/i;
+            const headSha = pr.head.sha.toLowerCase();
 
-            const signoff = comments.find(c => {
-              const tokenMatch = c.body.match(tokenRegex);
-              if (!tokenMatch) return false;
+            // Anyone can comment on a public repo, so only a reviewer with write access
+            // who is not the PR author can sign off.
+            const writers = new Map();
+            async function hasWriteAccess(login) {
+              if (!writers.has(login)) {
+                let permission = 'none';
+                try {
+                  const { data } = await github.rest.repos.getCollaboratorPermissionLevel({ owner, repo, username: login });
+                  permission = data.permission;
+                } catch (e) {
+                  core.info(`Could not read repository permission for @${login} (${e.status}).`);
+                }
+                // 'maintain' reports as 'write' in the legacy permission field.
+                writers.set(login, ['admin', 'write'].includes(permission));
+              }
+              return writers.get(login);
+            }
+
+            async function rejection(c, verdict) {
+              if (c.user.type === 'Bot') return 'posted by a bot';
+              if (c.user.login === pr.user.login) return 'posted by the PR author';
               const stripped = c.body.replace(tokenRegex, '').replace(/<!--[\s\S]*?-->/g, '').trim();
-              if (stripped.length < minChars) return false;
-              const verdict = tokenMatch[1].toLowerCase();
+              if (stripped.length < minChars) return `reasoning shorter than ${minChars} chars`;
               // All tokens except N/A require audit evidence.
-              if (verdict !== 'n/a' && !auditEvidenceRegex.test(c.body)) return false;
+              if (verdict !== 'n/a' && !auditEvidenceRegex.test(c.body)) return 'no audit output';
               // N/A is invalid when the comment's own audit shows a real risk.
-              if (verdict === 'n/a' && riskVerdictRegex.test(c.body)) return false;
-              // updated_at lets the author edit an existing comment after pushing
-              // a fix instead of posting a brand-new one.
-              const commentTime = new Date(c.updated_at);
-              return commentTime >= headCommitTime;
-            });
+              if (verdict === 'n/a' && riskVerdictRegex.test(c.body)) return 'N/A used with a RISK/BLOCKER verdict';
+              // A sign-off attests to one exact diff, so it must name the current HEAD SHA.
+              // Timestamps are not used: commit dates are author-controlled, and a sign-off
+              // for a later commit must not carry over if the branch is reset to an earlier one.
+              const hexes = c.body.match(/\b[0-9a-f]{7,40}\b/gi) || [];
+              if (!hexes.some(h => headSha.startsWith(h.toLowerCase()))) return `does not name HEAD ${headSha.slice(0, 7)}`;
+              if (!(await hasWriteAccess(c.user.login))) return 'commenter has no write access';
+              return null;
+            }
+
+            let signoff;
+            for (const c of comments) {
+              const tokenMatch = c.body.match(tokenRegex);
+              if (!tokenMatch) continue;
+              const reason = await rejection(c, tokenMatch[1].toLowerCase());
+              if (!reason) {
+                signoff = c;
+                break;
+              }
+              core.info(`Ignoring [bc-check] comment by @${c.user.login} (${c.html_url}): ${reason}.`);
+            }
 
             if (!signoff) {
               core.setFailed(
-                'No fresh, evidence-backed sign-off found. Required:\n' +
+                `Persistence-sensitive files changed: ${changedFiles.join(', ')}\n` +
+                'No valid BC sign-off found. Required:\n' +
+                '  * Posted by a reviewer with write access who is not the PR author.\n' +
                 '  * Token: `[bc-check: Pass|Mitigated|Risk-Accepted|N/A]`\n' +
                 `  * Token + reasoning >= ${minChars} chars.\n` +
-                '  * Posted or edited at or after the HEAD commit.\n' +
+                `  * Names the current HEAD commit SHA (at least 7 chars, e.g. ${headSha.slice(0, 7)}).\n` +
                 '  * Pass / Mitigated / Risk-Accepted: must include audit output (a `# BC-risk audit ...` header or a `Verdict:` line).\n' +
                 '  * Risk-Accepted: must also include explicit evidence that blast radius is effectively zero.\n' +
                 "  * N/A is only valid when the change has zero BC relevance; rejected if the audit shows a RISK or BLOCKER verdict.\n" +
-                'If you pushed new commits after a previous sign-off, edit the existing comment (any edit counts as a refresh) so it reflects the current diff.'
+                'If new commits were pushed after a previous sign-off, edit it to name the new HEAD SHA once the diff has been re-checked.'
               );
               return;
             }
-            core.info(`Found fresh sign-off by @${signoff.user.login} at ${signoff.updated_at}.`);
+            core.info(`Found sign-off by @${signoff.user.login} for ${headSha.slice(0, 7)}.`);

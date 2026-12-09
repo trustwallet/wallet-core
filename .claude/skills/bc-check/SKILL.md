@@ -183,4 +183,8 @@ Verdict: <SAFE (after fix) | SAFE | RISK | BLOCKER>
 ---
 
 The skill never auto-posts to GitHub. Author copies the verdict + suggested comment
-into the PR; the human signs off.
+into the PR; a reviewer with write access who is **not the PR author** signs off by
+posting their own comment in the same format. Use the full SHA of the pushed HEAD commit
+in the header (`git rev-parse HEAD`): the `verify-bc-check-comment` gate only accepts a
+sign-off that names the PR's current HEAD SHA, so the sign-off must be edited to the new
+SHA after every push.
