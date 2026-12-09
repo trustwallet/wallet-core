@@ -324,3 +324,19 @@ TEST(TWZcashTransaction, SigningWithError) {
     auto preResult = Zcash::Signer::preImageHashes(input);
     ASSERT_NE(preResult.error(), Common::Proto::OK);
 }
+TEST(TWZcashTransaction, SigningWithInvalidBranchIdLength) {
+    auto input = Bitcoin::Proto::SigningInput();
+    input.set_hash_type(TWBitcoinSigHashTypeAll);
+    input.set_amount(17615);
+    input.set_to_address("t1biXYN8wJahR76SqZTe1LBzTLf3JAsmT93");
+    input.set_coin_type(TWCoinTypeZcash);
+    input.mutable_plan()->set_amount(17615);
+
+    // Branch id must be exactly 4 bytes: shorter or longer values are rejected.
+    for (const auto& branchId : {parse_hex("bb09b8"), parse_hex("bb09b876deadbeef")}) {
+        input.mutable_plan()->set_branch_id(branchId.data(), branchId.size());
+
+        EXPECT_EQ(Zcash::Signer::sign(input).error(), Common::Proto::Error_invalid_params) << hex(branchId);
+        EXPECT_EQ(Zcash::Signer::preImageHashes(input).error(), Common::Proto::Error_invalid_params) << hex(branchId);
+    }
+}
