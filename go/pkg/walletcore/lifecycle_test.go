@@ -6,6 +6,7 @@ package walletcore_test
 
 import (
 	"runtime"
+	"sync"
 	"testing"
 
 	"trustwallet.ghe.com/trustwallet/wallet-core-go/pkg/walletcore"
@@ -34,4 +35,47 @@ func TestUnclosedObjectsAreCollected(t *testing.T) {
 		}
 	}
 	runtime.GC()
+}
+
+func mustPanic(t *testing.T, what string, f func()) {
+	t.Helper()
+	defer func() {
+		if recover() == nil {
+			t.Errorf("%s: expected a panic", what)
+		}
+	}()
+	f()
+}
+
+// A closed object must fail with a recoverable Go panic, never reach C with a NULL pointer (SIGSEGV).
+func TestUseAfterClosePanics(t *testing.T) {
+	key := walletcore.NewPrivateKeyWithData(mustHex(t, privateKeyOne))
+	pub := key.GetPublicKeySecp256k1(true)
+	key.Close()
+	pub.Close()
+
+	mustPanic(t, "method on a closed object", func() { key.Data() })
+	mustPanic(t, "closed object as an argument", func() {
+		walletcore.NewAnyAddressWithPublicKey(pub, walletcore.CoinTypeBitcoin)
+	})
+	mustPanic(t, "closed key for AnySignerSignWithPrivateKey", func() {
+		walletcore.AnySignerSignWithPrivateKey(nil, walletcore.CoinTypeEthereum, key)
+	})
+}
+
+// Concurrent Close calls must release the C object exactly once.
+func TestConcurrentCloseIsSafe(t *testing.T) {
+	data := mustHex(t, privateKeyOne)
+	for i := 0; i < 200; i++ {
+		key := walletcore.NewPrivateKeyWithData(data)
+		var wg sync.WaitGroup
+		for j := 0; j < 16; j++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				key.Close()
+			}()
+		}
+		wg.Wait()
+	}
 }

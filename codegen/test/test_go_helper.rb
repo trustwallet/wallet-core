@@ -39,7 +39,9 @@ class GoHelperTest < Test::Unit::TestCase
     assert_equal(['cData := twNewData(data)', 'defer twDeleteData(cData)'], pre)
 
     key = Parameter.new(name: 'key', type: TypeDecl.new(name: 'PrivateKey', is_class: true))
-    assert_equal([[], 'key.ptr'], GoHelper.argument(key))
+    pre, expr = GoHelper.argument(key)
+    assert_equal('key.ptr', expr)
+    assert_equal(['if key.ptr == nil {', "\tpanic(\"walletcore: closed PrivateKey passed as key\")", '}'], pre)
 
     coin = Parameter.new(name: 'coin', type: TypeDecl.new(name: 'CoinType', is_enum: true))
     assert_equal([[], 'C.enum_TWCoinType(coin)'], GoHelper.argument(coin))
@@ -54,11 +56,14 @@ class GoHelperTest < Test::Unit::TestCase
     pre, expr = GoHelper.argument(wallet)
     assert_equal('cWallet', expr)
     assert_include(pre, 'if wallet != nil {')
+    assert_include(pre, "\t\tpanic(\"walletcore: closed HDWallet passed as wallet\")")
   end
 
   def test_comment
     assert_equal("// Hello\n//\n// \\param x value", GoHelper.comment("/// Hello\n///\n/// \\param x value"))
     assert_equal('', GoHelper.comment(''))
+    # Lines without the doxygen prefix still become valid Go comments.
+    assert_equal("// plain\n// text", GoHelper.comment("plain\n// text"))
   end
 
   def test_constructor_name

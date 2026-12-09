@@ -6,6 +6,7 @@ package ethereum_test
 
 import (
 	"encoding/hex"
+	"errors"
 	"math/big"
 	"testing"
 
@@ -54,5 +55,20 @@ func TestSignERC20Transfer(t *testing.T) {
 	}
 	if out.GetError() != 0 {
 		t.Errorf("unexpected signing error %v: %s", out.GetError(), out.GetErrorMessage())
+	}
+}
+
+// An error reported inside the native output must surface as a *SigningError, not as a nil error.
+func TestSignReportsSigningError(t *testing.T) {
+	out, err := walletcore.Sign[ethereum.SigningOutput](walletcore.CoinTypeEthereum, &ethereum.SigningInput{})
+	if out != nil {
+		t.Errorf("expected no output, got %v", out)
+	}
+	var signingErr *walletcore.SigningError
+	if !errors.As(err, &signingErr) {
+		t.Fatalf("expected *SigningError, got %v", err)
+	}
+	if signingErr.Code == 0 || signingErr.Name == "" {
+		t.Errorf("unexpected signing error %+v", signingErr)
 	}
 }

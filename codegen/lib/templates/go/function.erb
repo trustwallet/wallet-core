@@ -10,6 +10,11 @@
 <%= comment %>
 <%  end -%>
 func <%= locals[:receiver] %><%= locals[:name] %>(<%= GoHelper.params(params) %>)<%= ret.name == :void ? '' : " #{GoHelper.type(ret)}" %> {
+<%  if locals[:closed_check] -%>
+	if o.ptr == nil {
+		panic("walletcore: use of closed <%= locals[:closed_check] %>")
+	}
+<%  end -%>
 <%  args.each do |pre, _| -%>
 <%    pre.each do |line| -%>
 	<%= line %>

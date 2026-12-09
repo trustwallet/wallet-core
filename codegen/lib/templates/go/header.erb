@@ -9,7 +9,13 @@ package walletcore
 
 // #include "TW<%= locals[:file] %>.h"
 import "C"
-<% if GoHelper.needs_runtime?(entity) -%>
+<% if GoHelper.needs_runtime?(entity) && GoHelper.needs_atomic?(entity) -%>
+
+import (
+	"runtime"
+	"sync/atomic"
+)
+<% elsif GoHelper.needs_runtime?(entity) -%>
 
 import "runtime"
 <% end -%>

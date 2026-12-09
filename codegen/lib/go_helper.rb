@@ -108,11 +108,13 @@ module GoHelper
     elsif t.is_enum
       [[], "C.enum_TW#{t.name}(#{n})"]
     elsif class_type?(t)
+      closed = %(panic("walletcore: closed #{t.name} passed as #{n}"))
       if t.is_nullable
-        pre = ["var #{c} *C.struct_TW#{t.name}", "if #{n} != nil {", "\t#{c} = #{n}.ptr", '}']
+        pre = ["var #{c} *C.struct_TW#{t.name}", "if #{n} != nil {", "\tif #{n}.ptr == nil {", "\t\t#{closed}", "\t}",
+               "\t#{c} = #{n}.ptr", '}']
         [pre, c]
       else
-        [[], "#{n}.ptr"]
+        [["if #{n}.ptr == nil {", "\t#{closed}", '}'], "#{n}.ptr"]
       end
     else
       [[], "#{c_scalar(t)}(#{n})"]
@@ -144,7 +146,7 @@ module GoHelper
   # Converts doxygen `///` comment lines into Go `//` comment lines, with `indent` prefix.
   def self.comment(text, indent = '')
     lines = text.to_s.lines.map(&:strip).reject(&:empty?)
-    lines.map { |l| "#{indent}#{l.sub(%r{^///+\s?}, '// ')}".rstrip }.join("\n")
+    lines.map { |l| "#{indent}// #{l.sub(%r{^/{2,3}\s?}, '')}".rstrip }.join("\n")
   end
 
   # Constructor name, e.g. `TWPrivateKeyCreateWithData` -> `NewPrivateKeyWithData`.
@@ -170,6 +172,11 @@ module GoHelper
   # Methods that become Go methods (the `Delete` method becomes `Close`).
   def self.instance_methods(entity)
     entity.methods.reject { |m| m.name == 'Delete' } + entity.properties
+  end
+
+  # Whether the generated file for `entity` uses `sync/atomic` (the `closed` flag of owned classes).
+  def self.needs_atomic?(entity)
+    entity.class? && deletable?(entity)
   end
 
   # Whether the generated file for `entity` uses the `runtime` package
