@@ -81,10 +81,13 @@ message SwapInput {
     // Destination address, on destination chain
     string to_address = 4;
 
-    // ThorChainSwap vault, on the source chain. Should be queried afresh, as it may change
+    // ThorChainSwap vault, on the source chain. Should be queried afresh, as it may change.
+    // The swapped funds are sent here. Only its address format is validated: the caller must obtain it
+    // from a trusted source (e.g. agreeing responses from several independent THORNodes) and abort on mismatch.
     string vault_address = 5;
 
-    // ThorChain router, only in case of Ethereum source network
+    // ThorChain router, only in case of Ethereum source network. Required for token deposits.
+    // Same trust requirements as `vault_address`: only its address format is validated.
     string router_address = 6;
 
     // The source amount, integer as string, in the smallest native unit of the chain

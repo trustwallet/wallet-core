@@ -62,7 +62,7 @@ impl EthMessageSigner {
         input: Proto::MessageSigningInput<'_>,
     ) -> SigningResult<CompilerProto::PreSigningOutput<'static>> {
         let msg = Self::message_from_proto(input)?;
-        let hash = msg.hash().map_err(to_signing)?.to_vec();
+        let hash = msg.signing_hash().map_err(to_signing)?.to_vec();
         Ok(CompilerProto::PreSigningOutput {
             data: Cow::Owned(hash.clone()),
             data_hash: Cow::Owned(hash),
@@ -79,7 +79,7 @@ impl EthMessageSigner {
 
         let msg = Self::message_from_proto(input)?;
 
-        let hash_to_sign = msg.hash().map_err(to_signing)?;
+        let hash_to_sign = msg.signing_hash().map_err(to_signing)?;
         let secp_sign = private_key.sign(hash_to_sign)?;
         let prepared_sign = MessageSignature::prepared(secp_sign, signature_type)?;
 

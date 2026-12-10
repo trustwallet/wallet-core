@@ -10,7 +10,6 @@
 #include <TrustWalletCore/TWHRP.h>
 
 // ATOM
-#include "Cosmos/Address.h"
 #include "../proto/Cosmos.pb.h"
 // BTC
 #include "Bitcoin/SigHashType.h"
@@ -127,6 +126,11 @@ SwapBundled SwapBuilder::build(bool shortened) {
     }
     if (!validateAddress(toChain, mToAddress)) {
         return {.status_code = static_cast<SwapErrorCode>(Proto::ErrorCode::Error_Invalid_to_address), .error = "Invalid to address"};
+    }
+    // The vault receives the user's funds on every source chain except THOR (which uses MsgDeposit).
+    // Only its format can be checked here; its authenticity must be established by the caller.
+    if (fromChain != Chain::THOR && !validateAddress(fromChain, mVaultAddress)) {
+        return {.status_code = static_cast<SwapErrorCode>(Proto::ErrorCode::Error_Invalid_vault_address), .error = "Invalid vault address: " + mVaultAddress};
     }
 
     // Validate numeric amount fields before parsing; uint256_t() and std::stoull() throw on
@@ -273,13 +277,9 @@ SwapBundled SwapBuilder::buildEth(const uint256_t& amount, const std::string& me
     // EIP-1559
     input.set_tx_mode(this->mFromAsset.chain() == Proto::Chain::BSC ? Ethereum::Proto::Legacy : Ethereum::Proto::Enveloped);
     const auto& toTokenId = mFromAsset.token_id();
-    // some sanity check / address conversion
-    Data vaultAddressBin = ethAddressStringToData(mVaultAddress);
-    if (!Ethereum::Address::isValid(mVaultAddress) || vaultAddressBin.size() != Ethereum::Address::size) {
-        return {.status_code = static_cast<int>(Proto::ErrorCode::Error_Invalid_vault_address), .error = "Invalid vault address: " + mVaultAddress};
-    }
-    if (!toTokenId.empty() && !Ethereum::Address::isValid(*mRouterAddress)) {
-        return {.status_code = static_cast<int>(Proto::ErrorCode::Error_Invalid_router_address), .error = "Invalid router address: " + *mRouterAddress};
+    // Token deposits go through the router contract, so it must be set.
+    if (!toTokenId.empty() && (!mRouterAddress.has_value() || !Ethereum::Address::isValid(*mRouterAddress))) {
+        return {.status_code = static_cast<int>(Proto::ErrorCode::Error_Invalid_router_address), .error = "Invalid router address: " + mRouterAddress.value_or("")};
     }
     Data toAssetAddressBin = ethAddressStringToData(toTokenId);
 
@@ -295,8 +295,8 @@ SwapBundled SwapBuilder::buildEth(const uint256_t& amount, const std::string& me
     input.set_private_key("");
     // ... end
 
-    input.set_to_address(*mRouterAddress);
     if (!toTokenId.empty()) {
+        input.set_to_address(*mRouterAddress);
         if (!mExpirationPolicy) {
             auto now = std::chrono::system_clock::now();
             auto in_15_minutes = now + std::chrono::minutes(15);
@@ -336,9 +336,6 @@ SwapBundled SwapBuilder::buildEth(const uint256_t& amount, const std::string& me
 }
 
 SwapBundled SwapBuilder::buildAtom(const uint256_t& amount, const std::string& memo) {
-    if (!Cosmos::Address::isValid(mVaultAddress, "cosmos")) {
-        return {.status_code = static_cast<int>(Proto::ErrorCode::Error_Invalid_vault_address), .error = "Invalid vault address: " + mVaultAddress};
-    }
     Data out;
 
     auto input = Cosmos::Proto::SigningInput();

@@ -8,6 +8,13 @@ Trust Wallet Core is a cross-platform C++ library implementing cryptographic wal
 
 ---
 
+## Development Principles
+
+1. **Mainnet-proven transactions.** For every new transaction type, or any change to transaction generation or signing, build and sign a transaction with WalletCore using a one-time private key and broadcast it to mainnet. It must land on chain. Then reproduce that exact transaction in a unit test, with a comment pointing to the explorer, e.g. `// Successfully broadcasted tx - https://...`. Never commit a test fixture that has not been proven this way, and never commit the one-time private key if it ever held value (use a throwaway key with only dust).
+2. **Minimal duplication, optimal coverage.** Keep code duplication as low as possible. Keep unit test coverage high in both C++ and Rust, but keep the tests optimal: cover distinct behaviors and error paths, not every permutation.
+3. **Reuse first.** Reuse existing helpers, encoding algorithms, signing flows and shared wiring (nonce, priority fee, memo, fee payer, etc.) before writing new ones. Make a solution generic enough to be reused later, without over-engineering for hypothetical cases.
+4. **Keep it simple.** Avoid complex functions, deep class hierarchies and "super classes". Prefer small, focused functions and clean, readable code. Add genericity only where a second use is realistic.
+
 ## Commands
 
 ### C++ (primary)
@@ -155,6 +162,10 @@ Keep comments to a minimum, in C++, Rust and protos alike. When you write or cha
 - Comment only what a reader could not infer from the code and whose absence risks a real bug, a security hole or a contract break (a frozen byte layout, a non-obvious ordering, a deliberately surprising choice). One or two lines.
 - The longer "why" belongs in the commit or PR description, not in the code.
 - Treat new verbose comments as a defect in review, and shorten an existing comment when you touch it.
+
+### Error handling (C++)
+
+Do not add new `throw` statements. A C++ exception that escapes through the `TW*` C ABI aborts the host app. Return `Result<T>` (`src/Result.h`) for operations that can fail, and add a static factory (for example `static Result<Address> fromPublicKey(const PublicKey&)`) instead of a throwing constructor. At the `CoinEntry` boundary, turn a failed `Result` into the existing failure convention (an empty string or empty `Data`). Existing throwing code may stay until it is touched; prefer converting it when you change it.
 
 ### Signing data flow
 

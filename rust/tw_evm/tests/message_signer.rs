@@ -2,12 +2,16 @@
 //
 // Copyright © 2017 Trust Wallet.
 
+use std::str::FromStr;
 use tw_coin_entry::error::prelude::*;
 use tw_coin_entry::modules::message_signer::MessageSigner;
 use tw_coin_entry::test_utils::test_context::TestCoinContext;
 use tw_encoding::hex::{DecodeHex, ToHex};
+use tw_evm::message::EthMessage;
 use tw_evm::modules::message_signer::EthMessageSigner;
+use tw_evm::transaction::authorization_list::Authorization;
 use tw_keypair::ecdsa::secp256k1;
+use tw_keypair::traits::SigningKeyTrait;
 use tw_proto::Ethereum::Proto;
 
 const EIP712_CASE_1: &str = include_str!("data/eip712_case_1.json");
@@ -323,6 +327,43 @@ fn test_message_signer_sign_eip7702_authorization() {
         chain_id: None,
         signature: "a2c790e864ff524e703c6a476609e0b738cdcd3a96628be0ef74cb5610a29a473908f07f762f4da896e7f8d3cdaad567c58aa81412ac6dd864eb5d3956a1f04c00",
     });
+}
+
+#[test]
+fn test_message_signer_sign_eip7702_authorization_refuses_chain_id_zero() {
+    // Chain id 0 would make the authorization valid on every chain.
+    let signing_input = Proto::MessageSigningInput {
+        private_key: "6f96f3aa7e8052170f1864f72a9a53606ee9c0d185188266cab895512a4bcf84"
+            .decode_hex()
+            .unwrap()
+            .into(),
+        message: r#"{"chainId":"0x0","address":"0x3535353535353535353535353535353535353535","nonce":"0xabc"}"#.into(),
+        message_type: Proto::MessageType::MessageType_eip7702_authorization,
+        chain_id: None,
+    };
+
+    let output = EthMessageSigner.sign_message(&TestCoinContext::default(), signing_input);
+    assert_eq!(output.error, SigningErrorType::Error_invalid_params);
+    assert!(output.signature.is_empty());
+}
+
+#[test]
+fn test_message_signer_verify_eip7702_authorization_chain_id_zero() {
+    // Signing chain id 0 is refused, but an authorization already signed elsewhere still verifies.
+    let message = r#"{"chainId":"0x0","address":"0x3535353535353535353535353535353535353535","nonce":"0xabc"}"#;
+    let private_key = secp256k1::PrivateKey::try_from(
+        "6f96f3aa7e8052170f1864f72a9a53606ee9c0d185188266cab895512a4bcf84",
+    )
+    .unwrap();
+    let hash = Authorization::from_str(message).unwrap().hash().unwrap();
+    let signature = private_key.sign(hash).unwrap().to_bytes().to_hex();
+
+    let verifying_input = Proto::MessageVerifyingInput {
+        message: message.into(),
+        public_key: private_key.public().compressed().to_vec().into(),
+        signature: signature.into(),
+    };
+    assert!(EthMessageSigner.verify_message(&TestCoinContext::default(), verifying_input));
 }
 
 #[test]

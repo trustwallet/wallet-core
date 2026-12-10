@@ -1350,6 +1350,48 @@ TEST(THORChainSwap, EthInvalidVault) {
         EXPECT_EQ(errorCode, Proto::ErrorCode::Error_Invalid_router_address);
         EXPECT_EQ(error, "Invalid router address: _INVALID_ADDRESS_");
     }
+    {
+        // Token deposits require a router.
+        auto&& [_, errorCode, error] = SwapBuilder::builder()
+                                           .from(fromAsset)
+                                           .to(toAsset)
+                                           .fromAddress(Address1Eth)
+                                           .toAddress(Address1Bnb)
+                                           .vault(VaultEth)
+                                           .fromAmount("50000000000000000")
+                                           .toAmountLimit("600003")
+                                           .build();
+        EXPECT_EQ(errorCode, Proto::ErrorCode::Error_Invalid_router_address);
+        EXPECT_EQ(error, "Invalid router address: ");
+    }
+}
+
+TEST(THORChainSwap, InvalidVault) {
+    Proto::Asset toAsset;
+    toAsset.set_chain(static_cast<Proto::Chain>(Chain::ETH));
+    toAsset.set_symbol("ETH");
+    const std::tuple<Chain, const char*, const char*> cases[] = {
+        {Chain::BTC, Address1Btc, VaultBnb},
+        {Chain::BTC, Address1Btc, ""},
+        {Chain::BNB, Address1Bnb, VaultBtc},
+        {Chain::ATOM, "cosmos1v4e6vpehwrfez2dqepnw9g6t4fl83xzegd5ac9", VaultBtc},
+    };
+    for (const auto& [chain, fromAddress, vault] : cases) {
+        Proto::Asset fromAsset;
+        fromAsset.set_chain(static_cast<Proto::Chain>(chain));
+        auto&& [out, errorCode, error] = SwapBuilder::builder()
+                                             .from(fromAsset)
+                                             .to(toAsset)
+                                             .fromAddress(fromAddress)
+                                             .toAddress(Address1Eth)
+                                             .vault(vault)
+                                             .fromAmount("1000000")
+                                             .toAmountLimit("140000000000000000")
+                                             .build();
+        EXPECT_EQ(errorCode, Proto::ErrorCode::Error_Invalid_vault_address) << "chain " << static_cast<int>(chain);
+        EXPECT_EQ(error, std::string("Invalid vault address: ") + vault);
+        EXPECT_TRUE(out.empty());
+    }
 }
 
 } // namespace TW::THORChainSwap
