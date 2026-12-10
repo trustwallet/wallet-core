@@ -65,6 +65,26 @@ namespace TW::LiquidStaking::tests {
         ASSERT_EQ(ls_output.status().code(), Proto::ERROR_SMART_CONTRACT_ADDRESS_NOT_SET);
     }
 
+    TEST(LiquidStaking, EvmSmartContractAddressInvalid) {
+        Proto::Input input;
+        input.set_smart_contract_address("0xfd225c9e6601c9d38d8f98d8731bf59efcf8c0");
+        Proto::Stake stake;
+        Proto::Asset asset;
+        asset.set_staking_token(Proto::ETH);
+        *stake.mutable_asset() = asset;
+        stake.set_amount("1000000000000000");
+        *input.mutable_stake() = stake;
+
+        for (const auto& [blockchain, protocol] : {std::pair{Proto::POLYGON, Proto::Strader}, std::pair{Proto::ETHEREUM, Proto::Lido}}) {
+            input.set_blockchain(blockchain);
+            input.set_protocol(protocol);
+            auto ls_output = build(input);
+            EXPECT_EQ(ls_output.status().code(), Proto::ERROR_INVALID_SMART_CONTRACT_ADDRESS);
+            EXPECT_EQ(ls_output.status().message(), "Invalid smart contract address: 0xfd225c9e6601c9d38d8f98d8731bf59efcf8c0");
+            EXPECT_FALSE(ls_output.has_ethereum());
+        }
+    }
+
     TEST(LiquidStaking, PolygonStraderStakeInvalidBlockchain) {
         Proto::Input input;
         input.set_blockchain(Proto::Blockchain::STRIDE);

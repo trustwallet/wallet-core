@@ -22,8 +22,6 @@ class PublicKey {
     /// The number of bytes in an ed25519 public key.
     static const size_t ed25519Size = 32;
 
-    /// The number of bytes in an starkex public key.
-    static const size_t starkexSize = 32;
 
     /// The number of bytes in a Cardano public key (two ed25519 public key + chain code).
     static const size_t cardanoKeySize = 2 * 2 * 32;
@@ -42,9 +40,6 @@ class PublicKey {
 
     /// The number of bytes in an ECDSA message digest (e.g., 32-byte hash) that can be verified.
     static const size_t ecdsaMessageSize = 32;
-    /// The maximum number of bytes in a message that can be verified with a starkex public key.
-    /// Digest shorter than 32 bytes will be left-padded with zeros before verification.
-    static const size_t starkexMessageMaxSize = 32;
 
     /// The minimum number of bytes in a valid DER-encoded ECDSA signature.
     static const size_t derSignatureMinSize = 2;

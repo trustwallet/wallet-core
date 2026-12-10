@@ -44,14 +44,6 @@ TWString* _Nonnull TWEthereumMessageSignerSignTypedMessageEip155(const struct TW
 TW_EXPORT_STATIC_METHOD
 TWString* _Nonnull TWEthereumMessageSignerSignMessage(const struct TWPrivateKey* _Nonnull privateKey, TWString* _Nonnull message);
 
-/// Sign a message with Immutable X msg type.
-///
-/// \param privateKey: the private key used for signing
-/// \param message: A custom message which is input to the signing.
-/// \returns the signature, Hex-encoded. On invalid input empty string is returned. Returned object needs to be deleted after use.
-TW_EXPORT_STATIC_METHOD
-TWString* _Nonnull TWEthereumMessageSignerSignMessageImmutableX(const struct TWPrivateKey* _Nonnull privateKey, TWString* _Nonnull message);
-
 /// Sign a message with Eip-155 msg type.
 ///
 /// \param privateKey: the private key used for signing

@@ -24,7 +24,6 @@ pub enum Curve {
     Nist256p1 = 4,
     /// Cardano blockchain specific `ed25519` extended key.
     Ed25519ExtendedCardano = 5,
-    Starkex = 6,
     Schnorr = 7,
 }
 
@@ -38,7 +37,6 @@ impl Curve {
             3 => Some(Curve::Curve25519Waves),
             4 => Some(Curve::Nist256p1),
             5 => Some(Curve::Ed25519ExtendedCardano),
-            6 => Some(Curve::Starkex),
             7 => Some(Curve::Schnorr),
             _ => None,
         }
@@ -68,8 +66,6 @@ pub enum PublicKeyType {
     /// Cardano blockchain specific extended public key.
     #[serde(rename = "ed25519Cardano")]
     Ed25519ExtendedCardano = 7,
-    #[serde(rename = "starkex")]
-    Starkex = 8,
     #[serde(rename = "schnorr")]
     Schnorr = 9,
 }
@@ -86,7 +82,6 @@ impl PublicKeyType {
             5 => Some(PublicKeyType::Ed25519Blake2b),
             6 => Some(PublicKeyType::Curve25519Waves),
             7 => Some(PublicKeyType::Ed25519ExtendedCardano),
-            8 => Some(PublicKeyType::Starkex),
             9 => Some(PublicKeyType::Schnorr),
             _ => None,
         }
@@ -106,7 +101,8 @@ mod tests {
             (3, Some(Curve::Curve25519Waves)),
             (4, Some(Curve::Nist256p1)),
             (5, Some(Curve::Ed25519ExtendedCardano)),
-            (6, Some(Curve::Starkex)),
+            // `6` was used by the removed `Starkex` curve.
+            (6, None),
             (7, Some(Curve::Schnorr)),
             (8, None),
         ];
@@ -126,7 +122,8 @@ mod tests {
             (5, Some(PublicKeyType::Ed25519Blake2b)),
             (6, Some(PublicKeyType::Curve25519Waves)),
             (7, Some(PublicKeyType::Ed25519ExtendedCardano)),
-            (8, Some(PublicKeyType::Starkex)),
+            // `8` was used by the removed `Starkex` public key type.
+            (8, None),
             (9, Some(PublicKeyType::Schnorr)),
             (10, None),
         ];

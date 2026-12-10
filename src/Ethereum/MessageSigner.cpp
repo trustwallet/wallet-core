@@ -84,10 +84,6 @@ std::string MessageSigner::signMessage(const PrivateKey& privateKey, const std::
             protoMsgType = Proto::MessageType::MessageType_eip155;
             break;
         }
-        case MessageType::ImmutableX: {
-            protoMsgType = Proto::MessageType::MessageType_immutable_x;
-            break;
-        }
         default: {
             break;
         }
