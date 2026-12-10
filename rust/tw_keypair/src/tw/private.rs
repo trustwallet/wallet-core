@@ -6,7 +6,7 @@ use crate::ecdsa::{nist256p1, secp256k1};
 use crate::schnorr;
 use crate::traits::SigningKeyTrait;
 use crate::tw::{Curve, PublicKey, PublicKeyType};
-use crate::{ed25519, starkex, KeyPairError, KeyPairResult};
+use crate::{ed25519, KeyPairError, KeyPairResult};
 use std::ops::Range;
 use tw_hash::H256;
 use tw_misc::traits::ToBytesVec;
@@ -89,7 +89,6 @@ impl PrivateKey {
                 ed25519::cardano::ExtendedPrivateKey::try_from(&bytes[Self::EXTENDED_CARDANO_RANGE])
                     .is_ok()
             },
-            Curve::Starkex => starkex::PrivateKey::try_from(&bytes[Self::KEY_RANGE]).is_ok(),
             Curve::Schnorr => schnorr::PrivateKey::try_from(&bytes[Self::KEY_RANGE]).is_ok(),
         }
     }
@@ -114,7 +113,6 @@ impl PrivateKey {
             Curve::Ed25519ExtendedCardano => {
                 sign_impl(self.to_ed25519_extended_cardano()?, message)
             },
-            Curve::Starkex => sign_impl(self.to_starkex_privkey()?, message),
             Curve::Schnorr => sign_impl(self.to_schnorr_privkey()?, message),
         }
     }
@@ -156,10 +154,6 @@ impl PrivateKey {
                     privkey.public(),
                 )))
             },
-            PublicKeyType::Starkex => {
-                let privkey = self.to_starkex_privkey()?;
-                Ok(PublicKey::Starkex(privkey.public()))
-            },
             PublicKeyType::Schnorr => {
                 let privkey = self.to_schnorr_privkey()?;
                 Ok(PublicKey::Schnorr(privkey.public()))
@@ -195,11 +189,6 @@ impl PrivateKey {
     /// Tries to convert [`PrivateKey::extended_cardano_key`] to [`ed25519::cardano::ExtendedPrivateKey`].
     fn to_ed25519_extended_cardano(&self) -> KeyPairResult<ed25519::cardano::ExtendedPrivateKey> {
         ed25519::cardano::ExtendedPrivateKey::try_from(self.extended_cardano_key()?)
-    }
-
-    /// Tries to convert [`PrivateKey::key`] to [`starkex::PrivateKey`].
-    fn to_starkex_privkey(&self) -> KeyPairResult<starkex::PrivateKey> {
-        starkex::PrivateKey::try_from(self.key().as_slice())
     }
 
     /// Tries to convert [`PrivateKey::key`] to [`schnorr::PrivateKey`].
