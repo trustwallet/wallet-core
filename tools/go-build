@@ -2,7 +2,7 @@
 #
 # Prepares go/pkg/walletcore for local development and testing:
 #  - copies the C headers into go/pkg/walletcore/native/,
-#  - merges the static libraries of a native build into native/libwalletcore_<os>_<arch>.a.
+#  - merges the static libraries of a native build into native/libwalletcore_<os>_<arch>.a (tools/static-lib-build).
 # Remove everything it and the generator produce with tools/go-clean.
 #
 # Prerequisites: `tools/generate-files native` and a CMake build of the TrustWalletCore target
@@ -24,36 +24,8 @@ if [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
 fi
 
 BUILD_DIR="${BUILD_DIR:-build}"
-RUST_LIB="${RUST_LIB:-rust/target/release/libwallet_core_rs.a}"
 PKG_DIR="go/pkg/walletcore"
 NATIVE_DIR="$PKG_DIR/native"
-
-case "$(uname -s)" in
-    Darwin) GOOS_NAME=darwin ;;
-    Linux) GOOS_NAME=linux ;;
-    *) echo "Unsupported OS: $(uname -s)" >&2; exit 1 ;;
-esac
-case "$(uname -m)" in
-    arm64|aarch64) GOARCH_NAME=arm64 ;;
-    x86_64|amd64) GOARCH_NAME=amd64 ;;
-    *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
-esac
-
-if [ -z "$PROTOBUF" ]; then
-    if [ -f "$BUILD_DIR/libprotobuf.a" ]; then
-        PROTOBUF="$BUILD_DIR/libprotobuf.a"
-    else
-        PROTOBUF="build/local/lib/libprotobuf.a"
-    fi
-fi
-
-LIBS=("$BUILD_DIR/libTrustWalletCore.a" "$BUILD_DIR/trezor-crypto/libTrezorCrypto.a" "$PROTOBUF" "$RUST_LIB")
-for lib in "${LIBS[@]}"; do
-    if [ ! -f "$lib" ]; then
-        echo "Missing $lib, build it first (see the header of this script)" >&2
-        exit 1
-    fi
-done
 
 if ! ls "$PKG_DIR"/*_gen.go >/dev/null 2>&1; then
     echo "No generated Go files in $PKG_DIR, run tools/generate-files first" >&2
@@ -64,30 +36,7 @@ echo "Copying headers..."
 mkdir -p "$NATIVE_DIR"
 cp include/TrustWalletCore/*.h "$NATIVE_DIR/"
 
-OUT="$NATIVE_DIR/libwalletcore_${GOOS_NAME}_${GOARCH_NAME}.a"
-echo "Merging static libraries into $OUT..."
-rm -f "$OUT"
-if [ "$GOOS_NAME" = "darwin" ]; then
-    libtool -static -o "$OUT" "${LIBS[@]}"
-    strip -S -x "$OUT"
-else
-    # Bundle libstdc++ and the unwinder, like the release build, so Go consumers need no C++ runtime.
-    for runtime_lib in libstdc++.a libgcc_eh.a; do
-        path="$(gcc -print-file-name=$runtime_lib)"
-        if [ -f "$path" ]; then
-            LIBS+=("$path")
-        else
-            echo "WARNING: $runtime_lib not found, not bundled" >&2
-        fi
-    done
-    {
-        echo "CREATE $OUT"
-        for lib in "${LIBS[@]}"; do echo "ADDLIB $lib"; done
-        echo "SAVE"
-        echo "END"
-    } | ar -M
-    strip --strip-debug "$OUT"
-fi
+tools/static-lib-build --output "$NATIVE_DIR" >/dev/null
 
 if command -v gofmt >/dev/null; then
     gofmt -w "$PKG_DIR"/*_gen.go

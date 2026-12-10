@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+#
+# Merges the static libraries of a native build into one self-contained archive,
+# libwalletcore_<os>_<arch>.a (os: darwin|linux, arch: amd64|arm64), usable from any language.
+#
+# The merged archive holds TrustWalletCore, Trezor crypto, protobuf and the Rust core. On Linux it also
+# bundles libstdc++ and the unwinder (libgcc_eh), so consumers need no C++ runtime, only glibc.
+# Merging is native: the platform is the one of the host, --platform only asserts it.
+#
+# Prerequisites: a CMake Release build of the TrustWalletCore target, e.g.
+#   tools/generate-files native
+#   cmake -H. -Bbuild -DCMAKE_BUILD_TYPE=Release -GNinja && ninja -Cbuild TrustWalletCore
+#
+# Usage: tools/static-lib-build [--platform <os>_<arch>] [--output <dir>]
+# Environment:
+#   BUILD_DIR  CMake build folder (default: build)
+#   RUST_LIB   path to libwallet_core_rs.a (default: rust/target/release/libwallet_core_rs.a)
+#   PROTOBUF   path to libprotobuf.a (default: $BUILD_DIR/libprotobuf.a, else build/local/lib/libprotobuf.a)
+# Prints the path of the archive on the last line.
+
+set -e
+
+PLATFORM=""
+OUTPUT="build/static-lib"
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|--help) sed -n '2,/^# Prints/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --platform) PLATFORM="$2"; shift 2 ;;
+        --output) OUTPUT="$2"; shift 2 ;;
+        *) echo "Unknown argument: $1" >&2; exit 1 ;;
+    esac
+done
+
+BUILD_DIR="${BUILD_DIR:-build}"
+RUST_LIB="${RUST_LIB:-rust/target/release/libwallet_core_rs.a}"
+
+case "$(uname -s)" in
+    Darwin) OS_NAME=darwin ;;
+    Linux) OS_NAME=linux ;;
+    *) echo "Unsupported OS: $(uname -s)" >&2; exit 1 ;;
+esac
+case "$(uname -m)" in
+    arm64|aarch64) ARCH_NAME=arm64 ;;
+    x86_64|amd64) ARCH_NAME=amd64 ;;
+    *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+esac
+HOST_PLATFORM="${OS_NAME}_${ARCH_NAME}"
+if [ -n "$PLATFORM" ] && [ "$PLATFORM" != "$HOST_PLATFORM" ]; then
+    echo "Cannot build $PLATFORM on a $HOST_PLATFORM host: the archive is merged natively" >&2
+    exit 1
+fi
+
+if [ -z "$PROTOBUF" ]; then
+    if [ -f "$BUILD_DIR/libprotobuf.a" ]; then
+        PROTOBUF="$BUILD_DIR/libprotobuf.a"
+    else
+        PROTOBUF="build/local/lib/libprotobuf.a"
+    fi
+fi
+
+LIBS=("$BUILD_DIR/libTrustWalletCore.a" "$BUILD_DIR/trezor-crypto/libTrezorCrypto.a" "$PROTOBUF" "$RUST_LIB")
+for lib in "${LIBS[@]}"; do
+    if [ ! -f "$lib" ]; then
+        echo "Missing $lib, build it first (see the header of this script)" >&2
+        exit 1
+    fi
+done
+
+mkdir -p "$OUTPUT"
+OUT="$OUTPUT/libwalletcore_${HOST_PLATFORM}.a"
+echo "Merging static libraries into $OUT..." >&2
+rm -f "$OUT"
+if [ "$OS_NAME" = "darwin" ]; then
+    libtool -static -o "$OUT" "${LIBS[@]}" 2> >(grep -v "has no symbols" >&2)
+    strip -S -x "$OUT"
+else
+    for runtime_lib in libstdc++.a libgcc_eh.a; do
+        path="$(gcc -print-file-name=$runtime_lib)"
+        if [ -f "$path" ]; then
+            LIBS+=("$path")
+        else
+            echo "WARNING: $runtime_lib not found, not bundled" >&2
+        fi
+    done
+    {
+        echo "CREATE $OUT"
+        for lib in "${LIBS[@]}"; do echo "ADDLIB $lib"; done
+        echo "SAVE"
+        echo "END"
+    } | ar -M
+    strip --strip-debug "$OUT"
+fi
+
+# Sanity check: the C API must be exported from the archive.
+if [ ! -s "$OUT" ] || ! nm -g "$OUT" 2>/dev/null | grep -q "TWHDWalletCreateWithMnemonic"; then
+    echo "$OUT does not export the wallet-core C API" >&2
+    exit 1
+fi
+
+echo "$OUT"
