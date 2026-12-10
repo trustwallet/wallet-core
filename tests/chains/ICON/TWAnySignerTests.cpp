@@ -72,4 +72,18 @@ TEST(TWAnySignerIcon, SignInvalidAddress) {
     }
 }
 
+// Malformed input bytes are reported as a parse error by `signTemplate` (shared by most C++ chains),
+// instead of signing a default-initialized input.
+TEST(TWAnySignerIcon, SignMalformedInput) {
+    // A length-delimited field claiming 5 bytes with only 1 present: not a valid protobuf message.
+    const auto malformed = Data{0x0a, 0x05, 0x01};
+    auto inputTWData = WRAPD(TWDataCreateWithBytes(malformed.data(), malformed.size()));
+    auto outputTWData = WRAPD(TWAnySignerSign(inputTWData.get(), TWCoinTypeICON));
+
+    Proto::SigningOutput output;
+    ASSERT_TRUE(output.ParseFromArray(TWDataBytes(outputTWData.get()), static_cast<int>(TWDataSize(outputTWData.get()))));
+    EXPECT_EQ(output.error(), Common::Proto::Error_input_parse);
+    EXPECT_TRUE(output.encoded().empty());
+}
+
 } // namespace TW::Icon::tests
