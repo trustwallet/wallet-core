@@ -10,29 +10,23 @@ on:
   issue_comment:
     types: [ created, edited, deleted ]
 
-env:
-  BC_SIGNOFF_MIN_CHARS: 60
-  # Persistence-sensitive paths, one regex per line, matched against the PR's changed
-  # files. Any match warrants a BC audit — the auditor decides what's risky, not these
-  # patterns. Both jobs read this list so the gate never depends on the reminder comment.
-  BC_HOT_PATHS: |
-    ^src/Keystore/
-    ^src/proto/
-    ^include/TrustWalletCore/
-    ^registry\.json$
-    ^src/PrivateKey
-    ^src/PublicKey
-    ^src/HDWallet
-    ^swift/Sources/KeyStore
-    ^swift/Sources/Wallet\.swift$
-    ^swift/Sources/Watch\.swift$
-    ^wasm/src/keystore/
-    (^|/)Migration
-    (^|/)StoredKey
-    (^|/)backup/
-    (^|/)schema[^/]*\.sql$
+# The hot-path list and the sign-off rules live in .github/scripts/bc-check.js, shared by
+# both jobs so the gate never depends on the reminder comment.
 
 jobs:
+  test-bc-check-rules:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Test sign-off rules
+        run: node --test .github/scripts/bc-check.test.js
+
   scan-and-flag:
     if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
@@ -40,24 +34,27 @@ jobs:
       # scan-and-flag only lists the PR's files and posts a comment on the PR. Commenting
       # on a pull request needs pull-requests: write — issues: write covers real issues
       # only, and the API answers 403 for a PR without it.
+      contents: read
       issues: write
       pull-requests: write
     steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
       - name: Post reminder comment (once per PR)
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
           script: |
-            const hotPaths = process.env.BC_HOT_PATHS.trim().split('\n').map(p => new RegExp(p.trim()));
+            const { MIN_CHARS, bcScope } = require('./.github/scripts/bc-check.js');
             const files = await github.paginate(github.rest.pulls.listFiles, {
               owner: context.repo.owner,
               repo: context.repo.repo,
               pull_number: context.issue.number,
               per_page: 100,
             });
-            const changedFiles = files
-              .flatMap(f => [f.filename, f.previous_filename].filter(Boolean))
-              .filter(f => hotPaths.some(re => re.test(f)));
-            if (changedFiles.length === 0) return;
+            const { hotFiles: changedFiles, truncated, applies } = bcScope(files, context.payload.pull_request.changed_files);
+            if (!applies) return;
 
             const marker = '<!-- bc-risk-router:reminder -->';
             const comments = await github.paginate(github.rest.issues.listComments, {
@@ -126,19 +123,22 @@ jobs:
             ];
             const prompt = promptLines.join('\n');
 
+            const scopeLine = truncated
+              ? `This PR changes more files than GitHub lists (${files.length} of ${context.payload.pull_request.changed_files}), so it is treated as touching persistence-sensitive files.`
+              : `This PR touches persistence-sensitive files: ${changedFiles.map(f => `\`${f}\``).join(', ')}.`;
             const body = [
               marker,
               '⚠️ **Backward-compatibility check needed**',
               '',
-              `This PR touches persistence-sensitive files: ${changedFiles.map(f => `\`${f}\``).join(', ')}.`,
+              scopeLine,
               '',
-              'The PR author runs the audit and posts its output. A reviewer with write access who is **not the PR author** then signs off with a comment containing one of:',
+              'The PR author runs the audit and posts its output. A reviewer with write access who is **not the PR author** then signs off with a comment starting with one of these tokens, immediately followed by the full 40-character SHA of the PR\'s current HEAD commit (e.g. `[bc-check: Pass] <sha>`):',
               '- `[bc-check: Pass]` — audit run, **Verdict: SAFE**. Must include audit output.',
               '- `[bc-check: Mitigated]` — audit found RISK or BLOCKER; **you fixed it in code**. Must include the post-fix audit output.',
               '- `[bc-check: Risk-Accepted]` — audit found RISK or BLOCKER; **investigation confirms blast radius is effectively zero** (no user data in the wild can trigger it). Must include audit output + explicit evidence (who confirmed it, what data or reasoning).',
               "- `[bc-check: N/A]` — scanner fired on a file with **zero BC relevance** (comment edit, test fixture, renamed variable). **Invalid if the audit found a real risk.**",
               '',
-              'Each token must be accompanied by >=${{ env.BC_SIGNOFF_MIN_CHARS }} chars of reasoning and must name the PR\'s current HEAD commit SHA (at least 7 characters). After new commits are pushed, edit the sign-off to name the new HEAD SHA.',
+              `Each token must be accompanied by >=${MIN_CHARS} chars of reasoning. After new commits are pushed, the reviewer edits their own sign-off to name the new HEAD SHA; a sign-off edited by anyone else does not count.`,
               '',
               "**Why audit evidence is required for Pass / Mitigated:** humans don't reliably ask the right BC question on every PR. AI being in the loop is the whole point of this gate. The bot does not judge whether your reasoning is *correct* — reviewers do, like any other code review.",
               '',
@@ -173,16 +173,22 @@ jobs:
     runs-on: ubuntu-24.04
     if: always()
     permissions:
-      # verify-bc-check-comment only reads: pulls.get, pulls.listFiles,
-      # issues.listComments, repos.getCollaboratorPermissionLevel (metadata).
-      # It reports via core.setFailed, not via the API.
+      # verify-bc-check-comment only reads: the scripts checkout, pulls.get, pulls.listFiles,
+      # issues.listComments, comment edit history (GraphQL),
+      # repos.getCollaboratorPermissionLevel (metadata). It reports via core.setFailed.
+      contents: read
       issues: read
       pull-requests: read
     steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
       - name: Verify sign-off token
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
           script: |
+            const { MIN_CHARS, TOKEN_REGEX, bcScope, rejection } = require('./.github/scripts/bc-check.js');
             const { owner, repo } = context.repo;
             let prNumber, pr;
             if (context.payload.pull_request) {
@@ -208,29 +214,21 @@ jobs:
 
             // Decide from the PR's own file list rather than the reminder comment: fork PRs
             // cannot post the reminder, and anyone can post or pre-empt a comment.
-            const hotPaths = process.env.BC_HOT_PATHS.trim().split('\n').map(p => new RegExp(p.trim()));
             const files = await github.paginate(github.rest.pulls.listFiles, {
               owner, repo, pull_number: prNumber, per_page: 100,
             });
-            const changedFiles = files
-              .flatMap(f => [f.filename, f.previous_filename].filter(Boolean))
-              .filter(f => hotPaths.some(re => re.test(f)));
-            if (changedFiles.length === 0) {
+            const { hotFiles, truncated, applies } = bcScope(files, pr.changed_files);
+            if (!applies) {
               core.info('No persistence-sensitive files changed; nothing to verify.');
               return;
             }
+            const scope = truncated
+              ? `GitHub lists only ${files.length} of ${pr.changed_files} changed files, so the BC gate applies`
+              : `Persistence-sensitive files changed: ${hotFiles.join(', ')}`;
 
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner, repo, issue_number: prNumber, per_page: 100,
             });
-
-            const minChars = parseInt(process.env.BC_SIGNOFF_MIN_CHARS || '60', 10);
-            const tokenRegex = /\[bc-check:\s*(Pass|Mitigated|Risk-Accepted|N\/A)\]/i;
-            // Pass, Mitigated, and Risk-Accepted all require audit output.
-            // N/A does not, but is invalid when the audit contains a real risk verdict.
-            const auditEvidenceRegex = /(^|\n)#\s*BC-risk audit\b|(^|\n)\s*Verdict\s*:/i;
-            const riskVerdictRegex = /Verdict\s*[:\-]\s*(RISK|BLOCKER)\b/i;
-            const headSha = pr.head.sha.toLowerCase();
 
             // Anyone can comment on a public repo, so only a reviewer with write access
             // who is not the PR author can sign off.
@@ -250,29 +248,30 @@ jobs:
               return writers.get(login);
             }
 
-            async function rejection(c, verdict) {
-              if (c.user.type === 'Bot') return 'posted by a bot';
-              if (c.user.login === pr.user.login) return 'posted by the PR author';
-              const stripped = c.body.replace(tokenRegex, '').replace(/<!--[\s\S]*?-->/g, '').trim();
-              if (stripped.length < minChars) return `reasoning shorter than ${minChars} chars`;
-              // All tokens except N/A require audit evidence.
-              if (verdict !== 'n/a' && !auditEvidenceRegex.test(c.body)) return 'no audit output';
-              // N/A is invalid when the comment's own audit shows a real risk.
-              if (verdict === 'n/a' && riskVerdictRegex.test(c.body)) return 'N/A used with a RISK/BLOCKER verdict';
-              // A sign-off attests to one exact diff, so it must name the current HEAD SHA.
-              // Timestamps are not used: commit dates are author-controlled, and a sign-off
-              // for a later commit must not carry over if the branch is reset to an earlier one.
-              const hexes = c.body.match(/\b[0-9a-f]{7,40}\b/gi) || [];
-              if (!hexes.some(h => headSha.startsWith(h.toLowerCase()))) return `does not name HEAD ${headSha.slice(0, 7)}`;
-              if (!(await hasWriteAccess(c.user.login))) return 'commenter has no write access';
-              return null;
+            // Every edit of the comment, the original post included. null (fail closed) when
+            // the history can't be read in full.
+            async function editorsOf(c) {
+              try {
+                const { node } = await github.graphql(
+                  'query($id: ID!) { node(id: $id) { ... on IssueComment { userContentEdits(first: 100) { totalCount nodes { editor { login } } } } } }',
+                  { id: c.node_id },
+                );
+                const edits = node.userContentEdits;
+                if (edits.totalCount > edits.nodes.length) return null;
+                // An unedited comment has no history; the poster wrote all of it.
+                if (edits.totalCount === 0) return [c.user.login];
+                return edits.nodes.map(e => (e.editor ? e.editor.login : null));
+              } catch (e) {
+                core.info(`Could not read edit history of ${c.html_url}: ${e.message}`);
+                return null;
+              }
             }
 
+            const deps = { prAuthor: pr.user.login, headSha: pr.head.sha, editorsOf, hasWriteAccess };
             let signoff;
             for (const c of comments) {
-              const tokenMatch = c.body.match(tokenRegex);
-              if (!tokenMatch) continue;
-              const reason = await rejection(c, tokenMatch[1].toLowerCase());
+              if (!TOKEN_REGEX.test(c.body)) continue;
+              const reason = await rejection(c, deps);
               if (!reason) {
                 signoff = c;
                 break;
@@ -282,17 +281,16 @@ jobs:
 
             if (!signoff) {
               core.setFailed(
-                `Persistence-sensitive files changed: ${changedFiles.join(', ')}\n` +
+                `${scope}\n` +
                 'No valid BC sign-off found. Required:\n' +
-                '  * Posted by a reviewer with write access who is not the PR author.\n' +
-                '  * Token: `[bc-check: Pass|Mitigated|Risk-Accepted|N/A]`\n' +
-                `  * Token + reasoning >= ${minChars} chars.\n` +
-                `  * Names the current HEAD commit SHA (at least 7 chars, e.g. ${headSha.slice(0, 7)}).\n` +
+                '  * Posted by a reviewer with write access who is not the PR author, and edited by nobody else.\n' +
+                `  * Token immediately followed by the full current HEAD SHA: \`[bc-check: Pass|Mitigated|Risk-Accepted|N/A] ${pr.head.sha}\`\n` +
+                `  * Token + reasoning >= ${MIN_CHARS} chars.\n` +
                 '  * Pass / Mitigated / Risk-Accepted: must include audit output (a `# BC-risk audit ...` header or a `Verdict:` line).\n' +
                 '  * Risk-Accepted: must also include explicit evidence that blast radius is effectively zero.\n' +
                 "  * N/A is only valid when the change has zero BC relevance; rejected if the audit shows a RISK or BLOCKER verdict.\n" +
-                'If new commits were pushed after a previous sign-off, edit it to name the new HEAD SHA once the diff has been re-checked.'
+                'If new commits were pushed after a previous sign-off, its poster edits it to name the new HEAD SHA once the diff has been re-checked.'
               );
               return;
             }
-            core.info(`Found sign-off by @${signoff.user.login} for ${headSha.slice(0, 7)}.`);
+            core.info(`Found sign-off by @${signoff.user.login} for ${pr.head.sha}.`);

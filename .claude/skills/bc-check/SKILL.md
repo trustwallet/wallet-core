@@ -167,7 +167,7 @@ not the ` ```markdown ` / ` ``` ` lines themselves.
 
 ````
 ```markdown
-[bc-check: <token>]
+[bc-check: <token>] <full 40-char HEAD SHA>
 
 # BC-risk audit — <branch> → <base-branch> @ <git SHA> — <ISO timestamp>
 
@@ -184,7 +184,8 @@ Verdict: <SAFE (after fix) | SAFE | RISK | BLOCKER>
 
 The skill never auto-posts to GitHub. Author copies the verdict + suggested comment
 into the PR; a reviewer with write access who is **not the PR author** signs off by
-posting their own comment in the same format. Use the full SHA of the pushed HEAD commit
-in the header (`git rev-parse HEAD`): the `verify-bc-check-comment` gate only accepts a
-sign-off that names the PR's current HEAD SHA, so the sign-off must be edited to the new
-SHA after every push.
+posting their own comment in the same format. The token must be immediately followed by
+the full 40-character SHA of the pushed HEAD commit (`git rev-parse HEAD`): the
+`verify-bc-check-comment` gate accepts neither a short SHA nor one quoted elsewhere in the
+comment. After every push, the reviewer edits their own sign-off to name the new HEAD SHA;
+a sign-off edited by anyone other than its poster does not count.
