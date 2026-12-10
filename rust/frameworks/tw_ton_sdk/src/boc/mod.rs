@@ -19,6 +19,10 @@ pub mod raw;
 
 use boc_to_raw_boc::convert_to_raw_boc;
 
+/// The max depth of a Cell tree (the same limit as in the TON node).
+/// It also bounds the recursion of `Drop` and `Debug` of a parsed `Cell`.
+pub const MAX_CELL_DEPTH: u16 = 1024;
+
 #[derive(PartialEq, Eq, Debug, Clone, Hash)]
 pub struct BagOfCells {
     pub roots: Vec<CellArc>,
@@ -67,6 +71,10 @@ impl BagOfCells {
                 raw_cell.is_exotic,
             )
             .tw_err(CellErrorType::BagOfCellsDeserializationError)?;
+            if cell.get_depth(0) > MAX_CELL_DEPTH {
+                return CellError::err(CellErrorType::BagOfCellsDeserializationError)
+                    .context(format!("Max Cell depth is '{MAX_CELL_DEPTH}'"));
+            }
             cells.push(cell.into_arc());
         }
 
