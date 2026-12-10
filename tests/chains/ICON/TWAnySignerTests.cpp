@@ -46,4 +46,30 @@ TEST(TWAnySignerIcon, Sign) {
     ASSERT_EQ(output.encoded(), expected);
 }
 
+TEST(TWAnySignerIcon, SignInvalidAddress) {
+    auto key = parse_hex("2d42994b2f7735bbc93a3e64381864d06747e574aa94655c516f9ad0a74eed79");
+    const auto valid = std::string("hx5bfdb090f43a808005ffc27c25b213145e80b7cd");
+    const auto invalid = std::vector<std::string>{
+        "",
+        "hx5bfdb090f43a808005ffc27c25b213145e80b7c",   // too short
+        "ab5bfdb090f43a808005ffc27c25b213145e80b7cd",  // wrong prefix
+        "hx5bfdb090f43a808005ffc27c25b213145e80b7.d",  // non-hex character, right length and prefix
+    };
+
+    for (const auto& address : invalid) {
+        for (const auto toIsInvalid : {false, true}) {
+            auto input = Proto::SigningInput();
+            input.set_from_address(toIsInvalid ? valid : address);
+            input.set_to_address(toIsInvalid ? address : valid);
+            input.set_private_key(key.data(), key.size());
+
+            Proto::SigningOutput output;
+            ANY_SIGN(input, TWCoinTypeICON);
+
+            EXPECT_EQ(output.error(), Common::Proto::Error_invalid_params) << address;
+            EXPECT_TRUE(output.encoded().empty()) << address;
+        }
+    }
+}
+
 } // namespace TW::Icon::tests

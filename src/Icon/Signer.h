@@ -19,7 +19,8 @@ class Signer {
   public:
     const Proto::SigningInput& input;
 
-    Signer(const Proto::SigningInput& input) : input(input) {}
+    /// Throws `std::invalid_argument` if `from_address` or `to_address` is not a valid ICON address.
+    Signer(const Proto::SigningInput& input);
 
     /// Signs an Icon transaction.
     Proto::SigningOutput sign() const;

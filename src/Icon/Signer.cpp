@@ -3,6 +3,7 @@
 // Copyright © 2017 Trust Wallet.
 
 #include "Signer.h"
+#include "Address.h"
 
 #include "../Base64.h"
 #include "../Hash.h"
@@ -29,6 +30,19 @@ std::string to_hex(const std::string& n) {
         return "0x0";
     }
     return "0x" + std::string(start, s.end());
+}
+
+// The address strings go verbatim into the signed pre-image and the JSON. `Address::isValid` only checks
+// the length and the `hx`/`cx` prefix, so also require the 40 characters after the prefix to be hex.
+static void validateAddress(const std::string& address, const std::string& field) {
+    if (!Address::isValid(address) || !is_hex_encoded(address.substr(2))) {
+        throw std::invalid_argument("Invalid ICON address in " + field);
+    }
+}
+
+Signer::Signer(const Proto::SigningInput& input) : input(input) {
+    validateAddress(input.from_address(), "from_address");
+    validateAddress(input.to_address(), "to_address");
 }
 
 std::map<std::string, std::string> Signer::parameters() const noexcept {
