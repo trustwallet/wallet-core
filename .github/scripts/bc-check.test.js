@@ -59,6 +59,11 @@ test('rejects a SHA that is short, stale, or not right after the token', async (
 
 test('enforces reasoning length and audit evidence rules', async () => {
   assert.equal(await rejection(comment(`[bc-check: N/A] ${HEAD} too short`), deps()), 'reasoning shorter than 60 chars');
+  // Hidden HTML comments don't count, even nested or unclosed.
+  const filler = 'hidden filler that would pad the reasoning well past sixty characters';
+  for (const hidden of [`<!-- ${filler} -->`, `<!-<!-- -->- ${filler} -->`, `<!-- ${filler}`]) {
+    assert.equal(await rejection(comment(`[bc-check: N/A] ${HEAD} short ${hidden}`), deps()), 'reasoning shorter than 60 chars', hidden);
+  }
   assert.equal(
     await rejection(comment(`[bc-check: Pass] ${HEAD}\n\nLooked at it carefully and nothing here touches persisted user data.`), deps()),
     'no audit output',

@@ -41,6 +41,17 @@ function bcScope(files, changedFilesCount) {
   return { hotFiles, truncated, applies: truncated || hotFiles.length > 0 };
 }
 
+// Text a reader sees: HTML comments removed until none are left (so nesting can't leave a
+// new one behind), and an unclosed `<!--` hides everything after it.
+function visibleText(body) {
+  let prev;
+  do {
+    prev = body;
+    body = body.replace(/<!--[\s\S]*?-->/g, '');
+  } while (body !== prev);
+  return body.replace(/<!--[\s\S]*$/, '');
+}
+
 // Returns why `comment` is not a valid sign-off for `headSha`, or null if it is.
 // `editorsOf(comment)` resolves to the login of every edit (the original post included),
 // or null when the history can't be read in full. `hasWriteAccess(login)` resolves to a boolean.
@@ -51,7 +62,7 @@ async function rejection(comment, { prAuthor, headSha, editorsOf, hasWriteAccess
   const login = comment.user.login;
   if (comment.user.type === 'Bot') return 'posted by a bot';
   if (login === prAuthor) return 'posted by the PR author';
-  const stripped = comment.body.replace(TOKEN_REGEX, '').replace(/<!--[\s\S]*?-->/g, '').trim();
+  const stripped = visibleText(comment.body.replace(TOKEN_REGEX, '')).trim();
   if (stripped.length < MIN_CHARS) return `reasoning shorter than ${MIN_CHARS} chars`;
   if (verdict !== 'n/a' && !AUDIT_EVIDENCE_REGEX.test(comment.body)) return 'no audit output';
   if (verdict === 'n/a' && RISK_VERDICT_REGEX.test(comment.body)) return 'N/A used with a RISK/BLOCKER verdict';
