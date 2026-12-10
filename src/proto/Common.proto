@@ -1,3 +1,4 @@
+// bc-check live test, do not merge.
 syntax = "proto3";
 
 package TW.Common.Proto;
