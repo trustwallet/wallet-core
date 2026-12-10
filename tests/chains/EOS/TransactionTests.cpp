@@ -11,6 +11,7 @@
 #include "PrivateKey.h"
 
 #include <gtest/gtest.h>
+#include <limits>
 
 using namespace TW;
 namespace TW::EOS::tests {
@@ -120,6 +121,15 @@ TEST(EOSTransaction, formatDate) {
 TEST(EOSTransaction, Create) {
     auto emptyData = Data{};
     EXPECT_ANY_THROW(new Transaction(emptyData, 0));
+}
+
+TEST(EOSTransaction, ReferenceBlockTimeOverflow) {
+    const auto refBlockId = Data(32, 0);
+    const auto maxTime = std::numeric_limits<int32_t>::max() - Transaction::ExpirySeconds;
+
+    EXPECT_EQ(Transaction(refBlockId, maxTime).expiration, std::numeric_limits<int32_t>::max());
+    EXPECT_THROW(Transaction(refBlockId, maxTime + 1), std::invalid_argument);
+    EXPECT_THROW(Transaction(refBlockId, std::numeric_limits<int32_t>::max()), std::invalid_argument);
 }
 
 } // namespace TW::EOS::tests
