@@ -29,15 +29,12 @@ struct TransactionBuilder {
             Bitcoin::TransactionBuilder::build<Transaction>(plan, input);
         if (!tx_result) { return Result<Transaction, Common::Proto::SigningError>::failure(tx_result.error()); }
         Transaction tx = tx_result.payload();
-        // if not set, always use latest consensus branch id
-        if (plan.branchId.empty()) {
-            std::copy(Nu6BranchID.begin(), Nu6BranchID.end(), tx.branchId.begin());
-        } else {
-            if (plan.branchId.size() != tx.branchId.size()) {
-                return Result<Transaction, Common::Proto::SigningError>::failure(Common::Proto::Error_invalid_params);
-            }
-            std::copy(plan.branchId.begin(), plan.branchId.end(), tx.branchId.begin());
+        // The consensus branch id is required: it changes with every network upgrade, so a default would go stale.
+        // `plan.branchId` comes from the user-supplied protobuf field and can be of any length.
+        if (plan.branchId.size() != tx.branchId.size()) {
+            return Result<Transaction, Common::Proto::SigningError>::failure(Common::Proto::Error_invalid_params);
         }
+        std::copy(plan.branchId.begin(), plan.branchId.end(), tx.branchId.begin());
         return Result<Transaction, Common::Proto::SigningError>(tx);
     }
 };

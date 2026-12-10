@@ -306,6 +306,46 @@ TEST(TWZcashTransaction, SendToTexAddress) {
     ASSERT_EQ(hex(serialized), "0400008085202f8901f20e21455bc26f644d71b86576796e2fa060bc109142a36c93e99df8d26edad0000000006b483045022100850a98be0d1a432f900bb3c34347d16ea839d4a59de288c17838f1d2ee6ec390022007e5fd53c8c31d75ca6d79b3d2874e6dd8e685e60758874e4884ace9d26eea4501210340643a2a4ea0777ce0b2529be566a3caea5598fef56c44579dadf96b586bed50ffffffff02400d0300000000001976a914ef05a418e5329d8b7348839ace8953494d18672688ac30501b00000000001976a914b1e4e13f836a6e7a33cbb20817a62da829d543e988ac00000000000000000000000000000000000000");
 }
 
+TEST(TWZcashTransaction, BuildRequiresValidBranchId) {
+    auto input = Bitcoin::Proto::SigningInput();
+    input.set_hash_type(TWBitcoinSigHashTypeAll);
+    input.set_amount(17615);
+    input.set_byte_fee(1);
+    input.set_to_address("t1biXYN8wJahR76SqZTe1LBzTLf3JAsmT93");
+    input.set_coin_type(TWCoinTypeZcash);
+
+    auto txHash0 = parse_hex("2381825cd9069a200944996257e25b9403ba3e296bbc1dd98b01019cc7028cde");
+    auto utxo0 = input.add_utxo();
+    utxo0->mutable_out_point()->set_hash(txHash0.data(), txHash0.size());
+    utxo0->mutable_out_point()->set_index(0);
+    utxo0->mutable_out_point()->set_sequence(UINT32_MAX);
+    utxo0->set_amount(27615);
+    auto script0 = parse_hex("76a914f84c7f4dd3c3dc311676444fdead6e6d290d50e388ac");
+    utxo0->set_script(script0.data(), script0.size());
+
+    auto plan = Zcash::TransactionBuilder::plan(input);
+    plan.amount = 17615;
+    plan.fee = 10000;
+    plan.change = 0;
+
+    // There is no default branch id.
+    plan.branchId = Data();
+    auto missing = Zcash::TransactionBuilder::build<Zcash::Transaction>(plan, input);
+    ASSERT_FALSE(missing);
+    EXPECT_EQ(missing.error(), Common::Proto::Error_invalid_params);
+
+    // The branch id must be exactly 4 bytes.
+    plan.branchId = Data(Zcash::Nu6BranchID.begin(), Zcash::Nu6BranchID.end() - 1);
+    auto tooShort = Zcash::TransactionBuilder::build<Zcash::Transaction>(plan, input);
+    ASSERT_FALSE(tooShort);
+    EXPECT_EQ(tooShort.error(), Common::Proto::Error_invalid_params);
+
+    plan.branchId = Data(Zcash::Nu6BranchID.begin(), Zcash::Nu6BranchID.end());
+    auto valid = Zcash::TransactionBuilder::build<Zcash::Transaction>(plan, input);
+    ASSERT_TRUE(valid) << std::to_string(valid.error());
+    EXPECT_EQ(valid.payload().branchId, Zcash::Nu6BranchID);
+}
+
 TEST(TWZcashTransaction, SigningWithError) {
     const int64_t amount = 17615;
     const std::string toAddress = "t1biXYN8wJahR76SqZTe1LBzTLf3JAsmT93";
