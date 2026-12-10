@@ -75,9 +75,10 @@ impl ProgrammableTransactionBuilder {
         self.pay_impl(recipients, amounts, Argument::GasCoin)
     }
 
-    pub fn pay_all_sui(&mut self, recipient: SuiAddress) {
-        let rec_arg = self.pure(recipient).unwrap();
+    pub fn pay_all_sui(&mut self, recipient: SuiAddress) -> SigningResult<()> {
+        let rec_arg = self.pure(recipient)?;
         self.command(Command::TransferObjects(vec![Argument::GasCoin], rec_arg));
+        Ok(())
     }
 
     pub fn transfer_object(
@@ -85,7 +86,7 @@ impl ProgrammableTransactionBuilder {
         recipient: SuiAddress,
         object_ref: ObjectRef,
     ) -> SigningResult<()> {
-        let rec_arg = self.pure(recipient).unwrap();
+        let rec_arg = self.pure(recipient)?;
         let obj_arg = self.obj(ObjectArg::ImmOrOwnedObject(object_ref));
         self.commands
             .push(Command::TransferObjects(vec![obj_arg?], rec_arg));
@@ -408,7 +409,7 @@ impl ProgrammableTransactionBuilder {
                 .context("self.command should always give an Argument::Result");
         };
         for (recipient, split_secondaries) in recipient_map {
-            let rec_arg = self.pure(recipient).unwrap();
+            let rec_arg = self.pure(recipient)?;
             let coins = split_secondaries
                 .into_iter()
                 .map(|j| Argument::NestedResult(split_primary, j as u16)) // safe: j < amounts.len() <= u16::MAX

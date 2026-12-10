@@ -228,14 +228,14 @@ impl TransactionBuilder {
         }
 
         let gas_object_ref = input_coins.remove(0);
-        Ok(TransactionData::new_pay_all_sui(
+        TransactionData::new_pay_all_sui(
             signer,
             input_coins,
             recipient,
             gas_object_ref,
             gas_budget,
             gas_price,
-        ))
+        )
     }
 
     /// SIP-58 variant of [`Self::pay_sui`]: besides `input_coins`, `address_balance_amount` MIST is
@@ -337,7 +337,7 @@ impl TransactionBuilder {
                 let redeemed =
                     builder.redeem_funds(address_balance_amount, &sui_coin_type_tag())?;
                 builder.merge_coins(Argument::GasCoin, vec![redeemed]);
-                builder.pay_all_sui(recipient);
+                builder.pay_all_sui(recipient)?;
                 builder.finish()
             };
             return Ok(TransactionData::new(
