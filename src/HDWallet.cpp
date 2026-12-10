@@ -30,7 +30,7 @@ using namespace TW;
 
 namespace {
 
-uint32_t fingerprint(HDNode* node, Hash::Hasher hasher);
+uint32_t fingerprint(const HDNode* node, Hash::Hasher hasher);
 std::string serialize(const HDNode* node, uint32_t fingerprint, uint32_t version, bool use_public, Hash::Hasher hasher);
 bool deserialize(const std::string& extended, TWCurve curve, Hash::Hasher hasher, HDNode* node);
 const char* curveName(TWCurve curve);
@@ -137,17 +137,12 @@ static HDNode getMasterNode(const HDWallet<seedSize>& wallet, TWCurve curve) {
 
 template <size_t seedSize>
 static HDNode getNode(const HDWallet<seedSize>& wallet, TWCurve curve, const DerivationPath& derivationPath) {
-    const auto privateKeyType = PrivateKey::getType(curve);
     auto node = getMasterNode<seedSize>(wallet, curve);
     for (auto& index : derivationPath.indices) {
-        switch (privateKeyType) {
-        case TWPrivateKeyTypeCardano:
-            hdnode_private_ckd_cardano(&node, index.derivationIndex());
-            break;
-        case TWPrivateKeyTypeDefault:
-        default:
-            hdnode_private_ckd(&node, index.derivationIndex());
-            break;
+        // Dispatches to the Cardano derivation for the Cardano curve.
+        if (hdnode_private_ckd(&node, index.derivationIndex()) == 0) {
+            TW::memzero(&node);
+            throw std::invalid_argument("Child key derivation failed");
         }
     }
     return node;
@@ -242,35 +237,59 @@ std::string HDWallet<seedSize>::deriveAddress(TWCoinType coin) const {
     return deriveAddress(coin, TWDerivationDefault);
 }
 
-template <std::size_t seedSize>
-std::string HDWallet<seedSize>::getExtendedPrivateKeyAccount(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) const {
-    if (version == TWHDVersionNone) {
-        return "";
-    }
+struct AccountNode {
+    HDNode node;
+    uint32_t parentFingerprint;
+};
 
+/// Derives the account node `m/purpose'/coin'/account'` and its parent fingerprint.
+template <std::size_t seedSize>
+static std::optional<AccountNode> deriveAccountNode(const HDWallet<seedSize>& wallet, TWPurpose purpose, TWCoinType coin, TWDerivation derivation, uint32_t account) {
     const auto curve = TWCoinTypeCurve(coin);
     const auto path = TW::derivationPath(coin, derivation);
-    auto derivationPath = DerivationPath({DerivationPathIndex(purpose, true), DerivationPathIndex(path.coin(), true)});
-    auto node = getNode(*this, curve, derivationPath);
-    auto fingerprintValue = fingerprint(&node, publicKeyHasher(coin));
-    hdnode_private_ckd(&node, account + 0x80000000);
-    return serialize(&node, fingerprintValue, version, false, base58Hasher(coin));
+    const auto parentPath = DerivationPath({DerivationPathIndex(purpose, true), DerivationPathIndex(path.coin(), true)});
+    std::optional<AccountNode> result = AccountNode{getNode(wallet, curve, parentPath), 0};
+    if (hdnode_fill_public_key(&result->node) != 0) {
+        TW::memzero(&result->node);
+        return std::nullopt;
+    }
+    result->parentFingerprint = fingerprint(&result->node, publicKeyHasher(coin));
+    if (hdnode_private_ckd(&result->node, DerivationPathIndex(account, true).derivationIndex()) == 0) {
+        TW::memzero(&result->node);
+        return std::nullopt;
+    }
+    return result;
 }
 
 template <std::size_t seedSize>
-std::string HDWallet<seedSize>::getExtendedPublicKeyAccount(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) const {
+std::optional<std::string> HDWallet<seedSize>::getExtendedPrivateKeyAccount(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) const {
     if (version == TWHDVersionNone) {
-        return "";
+        return std::nullopt;
     }
+    auto accountNode = deriveAccountNode(*this, purpose, coin, derivation, account);
+    if (!accountNode) {
+        return std::nullopt;
+    }
+    auto extended = serialize(&accountNode->node, accountNode->parentFingerprint, version, false, base58Hasher(coin));
+    TW::memzero(&accountNode->node);
+    return extended;
+}
 
-    const auto curve = TWCoinTypeCurve(coin);
-    const auto path = TW::derivationPath(coin, derivation);
-    auto derivationPath = DerivationPath({DerivationPathIndex(purpose, true), DerivationPathIndex(path.coin(), true)});
-    auto node = getNode(*this, curve, derivationPath);
-    auto fingerprintValue = fingerprint(&node, publicKeyHasher(coin));
-    hdnode_private_ckd(&node, account + 0x80000000);
-    hdnode_fill_public_key(&node);
-    return serialize(&node, fingerprintValue, version, true, base58Hasher(coin));
+template <std::size_t seedSize>
+std::optional<std::string> HDWallet<seedSize>::getExtendedPublicKeyAccount(TWPurpose purpose, TWCoinType coin, TWDerivation derivation, TWHDVersion version, uint32_t account) const {
+    if (version == TWHDVersionNone) {
+        return std::nullopt;
+    }
+    auto accountNode = deriveAccountNode(*this, purpose, coin, derivation, account);
+    if (!accountNode) {
+        return std::nullopt;
+    }
+    std::optional<std::string> extended;
+    if (hdnode_fill_public_key(&accountNode->node) == 0) {
+        extended = serialize(&accountNode->node, accountNode->parentFingerprint, version, true, base58Hasher(coin));
+    }
+    TW::memzero(&accountNode->node);
+    return extended;
 }
 
 template <std::size_t seedSize>
@@ -285,9 +304,11 @@ std::optional<PublicKey> HDWallet<seedSize>::getPublicKeyFromExtended(const std:
     if (node.curve->params == nullptr) {
         return {};
     }
-    hdnode_public_ckd(&node, path.change());
-    hdnode_public_ckd(&node, path.address());
-    hdnode_fill_public_key(&node);
+    // `hdnode_public_ckd` also sets the child public key.
+    if (hdnode_public_ckd(&node, path.change()) == 0 || hdnode_public_ckd(&node, path.address()) == 0) {
+        TW::memzero(&node);
+        return {};
+    }
 
     // These public key type are not applicable.  Handled above, as node.curve->params is null
     assert(curve != TWCurveED25519 && curve != TWCurveED25519Blake2bNano && curve != TWCurveED25519ExtendedCardano && curve != TWCurveCurve25519);
@@ -319,8 +340,10 @@ std::optional<PrivateKey> HDWallet<seedSize>::getPrivateKeyFromExtended(const st
     if (!deserialize(extended, curve, hasher, &node)) {
         return {};
     }
-    hdnode_private_ckd(&node, path.change());
-    hdnode_private_ckd(&node, path.address());
+    if (hdnode_private_ckd(&node, path.change()) == 0 || hdnode_private_ckd(&node, path.address()) == 0) {
+        TW::memzero(&node);
+        return {};
+    }
 
     return PrivateKey(Data(node.private_key, node.private_key + 32), curve);
 }
@@ -334,8 +357,7 @@ PrivateKey HDWallet<seedSize>::bip32DeriveRawSeed(TWCoinType coin, const Data& s
 
 namespace {
 
-uint32_t fingerprint(HDNode* node, Hash::Hasher hasher) {
-    hdnode_fill_public_key(node);
+uint32_t fingerprint(const HDNode* node, Hash::Hasher hasher) {
     auto digest = Hash::hash(hasher, node->public_key, 33);
     return ((uint32_t)digest[0] << 24) + (digest[1] << 16) + (digest[2] << 8) + digest[3];
 }

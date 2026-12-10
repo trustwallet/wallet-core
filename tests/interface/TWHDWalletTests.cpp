@@ -361,10 +361,8 @@ TEST(HDWallet, ExtendedKeys) {
     assertStringsEqual(zprv, "zprvAdG4iTXWBoARxkkzNpNh8r6Qag3irQB8PzEMkAFeTRXxHpbF9z4QgEvBRmfvqWvGp42t42nvgGpNgYSJA9iefm1yYNZKEm7z6qUWCroSQnE");
     assertStringsEqual(zpub, "zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs");
     
-    auto emptyPrv = WRAPS(TWHDWalletGetExtendedPrivateKey(wallet.get(), TWPurposeBIP44, TWCoinTypeEthereum, TWHDVersionNone));
-    auto emptyPub = WRAPS(TWHDWalletGetExtendedPublicKey(wallet.get(), TWPurposeBIP44, TWCoinTypeEthereum, TWHDVersionNone));
-    assertStringsEqual(emptyPrv, "");
-    assertStringsEqual(emptyPub, "");
+    EXPECT_EQ(TWHDWalletGetExtendedPrivateKey(wallet.get(), TWPurposeBIP44, TWCoinTypeEthereum, TWHDVersionNone), nullptr);
+    EXPECT_EQ(TWHDWalletGetExtendedPublicKey(wallet.get(), TWPurposeBIP44, TWCoinTypeEthereum, TWHDVersionNone), nullptr);
 }
 
 TEST(HDWallet, ExtendedKeysCustomAccount) {
@@ -384,6 +382,12 @@ TEST(HDWallet, ExtendedKeysCustomAccount) {
     assertStringsEqual(zpubTaproot, "zpub6qLiJCzi7t1C7qRZx8ULcy2eGbXpmbbQZmu3znjqoR4VZADKELunndvcw4iSVaGx2KhviLLXuB3vcyGcdd2q8XXBQJc5T5qrtorRowa1zfs");
     auto zpub1 = WRAPS(TWHDWalletGetExtendedPublicKeyAccount(wallet.get(), TWPurposeBIP84, TWCoinTypeBitcoin, TWDerivationBitcoinSegwit, TWHDVersionZPUB, 1));
     assertStringsEqual(zpub1, "zpub6rFR7y4Q2AijF6Gk1bofHLs1d66hKFamhXWdWBup1Em25wfabZqkDqvaieV63fDQFaYmaatCG7jVNUpUiM2hAMo6SAVHcrUpSnHDpNzucB7");
+
+    // The derivation variants use the default account 0.
+    auto zprvTaprootDerivation = WRAPS(TWHDWalletGetExtendedPrivateKeyDerivation(wallet.get(), TWPurposeBIP86, TWCoinTypeBitcoin, TWDerivationBitcoinTaproot, TWHDVersionZPRV));
+    assertStringsEqual(zprvTaprootDerivation, "zprvAcMMthTpHWStuMM6r6wLFq5uiZhLN8sZCYyTCQLEF5XWgMtAgobYEqc95nLcWB43pCvLjbEu5HCEa8D5MjxcUdLdaeyQfojS5zpovJT6Swy");
+    auto zpubTaprootDerivation = WRAPS(TWHDWalletGetExtendedPublicKeyDerivation(wallet.get(), TWPurposeBIP86, TWCoinTypeBitcoin, TWDerivationBitcoinTaproot, TWHDVersionZPUB));
+    assertStringsEqual(zpubTaprootDerivation, "zpub6qLiJCzi7t1C7qRZx8ULcy2eGbXpmbbQZmu3znjqoR4VZADKELunndvcw4iSVaGx2KhviLLXuB3vcyGcdd2q8XXBQJc5T5qrtorRowa1zfs");
 }
 
 TEST(HDWallet, PublicKeyFromX) {
@@ -442,12 +446,21 @@ TEST(HDWallet, PublicKeyFromExtended_Ethereum) {
 }
 
 TEST(HDWallet, PublicKeyFromExtended_NIST256p1) {
-    const auto xpub = STRING("xpub6BosfCnifzxcFwrSzQiqu2DBVTshkCXacvNsWGYJVVhhawA7d4R5WSWGFNbi8Aw6ZRc1brxMyWMzG3DSSSSoekkudhUd9yLb6qx39T9nMdj");
+    // Breaking change: previously, the xpub was generated on secp256k1 and reused for nist256p1, which is invalid.
+    // The xpub must be generated on the nist256p1 curve itself (via TWCoinTypeNEO below), not reused
+    // from a secp256k1 xpub: the two curves have different parameters, so a secp256k1 point is not a
+    // valid point on nist256p1, and child-key derivation from it would fail.
+    auto words = STRING("abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about");
+    auto wallet = WRAP(TWHDWallet, TWHDWalletCreateWithMnemonic(words.get(), STRING("").get()));
+
+    auto xpub = WRAPS(TWHDWalletGetExtendedPublicKey(wallet.get(), TWPurposeBIP44, TWCoinTypeNEO, TWHDVersionXPUB));
+    assertStringsEqual(xpub, "xpub6C14EL78ogJs6aQEpzMdPa6oUdo7dUFdScW7ckC6MXxUAN7zDiEP6pGQphtcjS2cv4Nusp4i9CVJPmtuGmp1RKN3pCvUPWkDFcoMHCHERTA");
+
     const auto xpubAddr = WRAP(TWPublicKey, TWHDWalletGetPublicKeyFromExtended(xpub.get(), TWCoinTypeNEO, STRING("m/44'/888'/0'/0/0").get())); // Neo
     ASSERT_NE(xpubAddr.get(), nullptr);
     auto data = WRAPD(TWPublicKeyData(xpubAddr.get()));
     ASSERT_NE(data.get(), nullptr);
-    assertHexEqual(data, "03774c910fcf07fa96886ea794f0d5caed9afe30b44b83f7e213bb92930e7df4bd");
+    assertHexEqual(data, "023c73be53bc3bbbacf6af57850efd294f07f1d8e324f8bb88df9274a188eac4b0");
 }
 
 TEST(HDWallet, PublicKeyFromExtended_Negative) {
@@ -468,6 +481,12 @@ TEST(HDWallet, PublicKeyFromExtended_Negative) {
         const auto xpubAddr = WRAP(TWPublicKey, TWHDWalletGetPublicKeyFromExtended(xpub.get(), TWCoinTypeWaves, STRING("m/44'/5741564'/0'/0'/0'").get())); // Waves
         EXPECT_EQ(xpubAddr.get(), nullptr);
     }
+    {   // secp256k1 point reused as nist256p1: valid Base58Check encoding, but the embedded point
+        // does not satisfy the nist256p1 curve equation, so hdnode_public_ckd() fails and
+        // getPublicKeyFromExtended() must return null rather than an undeviated/garbage key.
+        const auto xpubAddr = WRAP(TWPublicKey, TWHDWalletGetPublicKeyFromExtended(xpub.get(), TWCoinTypeNEO, STRING("m/44'/888'/0'/0/0").get())); // Neo
+        EXPECT_EQ(xpubAddr.get(), nullptr);
+    }
 }
 
 TEST(HDWallet, MultipleThreads) {
@@ -477,7 +496,7 @@ TEST(HDWallet, MultipleThreads) {
         std::vector<TWString*> keys;
         for (int i = 0; i < n; i++) {
             auto wallet = WRAP(TWHDWallet, TWHDWalletCreate(128, passphrase.get()));
-            TWString* key = TWHDWalletGetExtendedPublicKey(wallet.get(), TWPurposeBIP44, TWCoinTypeEthereum, TWHDVersionNone);
+            TWString* key = TWHDWalletGetExtendedPublicKey(wallet.get(), TWPurposeBIP44, TWCoinTypeBitcoin, TWHDVersionXPUB);
             keys.push_back(key);
         }
         // delete returned strings
@@ -501,6 +520,16 @@ TEST(HDWallet, GetDerivedKey) {
     const auto privateKey = WRAP(TWPrivateKey, TWHDWalletGetDerivedKey(wallet.get(), TWCoinTypeBitcoin, 0, 0, 0));
     const auto privateKeyData = WRAPD(TWPrivateKeyData(privateKey.get()));
     assertHexEqual(privateKeyData, "1901b5994f075af71397f65bd68a9fff8d3025d65f5a2c731cf90f5e259d6aac");
+}
+
+TEST(HDWallet, GetDerivedKeyEd25519Fails) {
+    // TWHDWalletGetDerivedKey always builds the change/address components of the derivation
+    // path as non-hardened (BIP44 style). Ed25519 (used by Solana) only supports hardened
+    // derivation, so `hdnode_private_ckd` fails on the non-hardened components and the call
+    // must return null rather than a key derived from a truncated/incorrect path.
+    auto wallet = WRAP(TWHDWallet, TWHDWalletCreateWithMnemonic(gWords.get(), gPassphrase.get()));
+    const auto privateKey = WRAP(TWPrivateKey, TWHDWalletGetDerivedKey(wallet.get(), TWCoinTypeSolana, 0, 0, 0));
+    EXPECT_EQ(privateKey.get(), nullptr);
 }
 
 TEST(HDWallet, GetKeyByCurve) {

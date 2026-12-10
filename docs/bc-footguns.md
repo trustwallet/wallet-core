@@ -77,3 +77,28 @@ value, and the generated `.d.ts` must say `| null`. Making an existing `TW*` fun
 (or changing how the bindings surface null) changes the JS runtime behavior and TypeScript types
 of that function, so treat it as a breaking change for the npm package and list it in the
 release notes. Native tests will not catch it: check the WASM tests too.
+
+---
+
+## Ed25519 non-hardened steps used to be skipped silently (PR #4797, 2026-12)
+
+Before #4797, `HDWallet::getNode` ignored the return value of `hdnode_private_ckd`. On curves
+without params (`ed25519`, `ed25519-blake2b-nano`, `curve25519`), `hdnode_private_ckd_bip32`
+returns 0 on a non-hardened step *before changing the node*, so that step was silently skipped.
+The defaults for Everscale (`m/44'/396'/0'/0/0`, `bca52a880`, 2022-08), Hedera
+(`m/44'/3030'/0'/0'/0`, `b59b97c76`, 2022-11) and IOST (`m/44'/899'/0'/0/0`, `3769f31b7`, 2023-06)
+relied on this, and those paths are stored in users' keystores. Custom Ed25519 paths added through
+`AddAccountDerivation` can carry non-hardened steps too.
+
+#4797 now fails such derivations, and fixes stored paths in `StoredKey::loadJson`
+(`removeNonHardenedEd25519Indices`): every load and import removes the non-hardened steps, and the
+next save writes the fixed paths. A first draft used an opt-in `TWStoredKeyFixDerivationPaths`
+instead; it was dropped before release because the bundled Swift `KeyStore` and WASM keystore never
+call `Fix*` methods, and they report a null private key as an invalid password.
+
+**Rule:** derivation that now fails on a stored path must be fixed on load, not by an opt-in `Fix*`
+call. Removing non-hardened steps on these curves gives exactly the old key, so it is safe to do on
+load. Do not remove that call from `loadJson` while 4.10.x keystores can still be restored from
+backups. What load cannot fix stays a risk: paths stored in app databases and passed to
+`TWHDWalletGetKey*` or `AddAccountDerivation` at runtime, and `TWHDWalletGetDerivedKey`, which
+always returns null on Ed25519 coins. Confirm with the app teams before making these stricter.

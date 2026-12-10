@@ -108,7 +108,7 @@ struct TWPrivateKey* _Nullable TWHDWalletGetMasterKey(struct TWHDWallet* _Nonnul
 /// \param wallet non-null TWHDWallet
 /// \param coin  a coin type
 /// \note Returned object needs to be deleted with \TWPrivateKeyDelete
-/// \note Null is returned if the key cannot be derived (e.g. empty mnemonic entropy)
+/// \note Null is returned if the key cannot be derived (e.g. empty mnemonic entropy, or a non-hardened index on an Ed25519 curve)
 /// \return the default private key for the specified coin, or null on failure
 TW_EXPORT_METHOD
 struct TWPrivateKey* _Nullable TWHDWalletGetKeyForCoin(struct TWHDWallet* _Nonnull wallet, enum TWCoinType coin);
@@ -154,7 +154,7 @@ struct TWPrivateKey* _Nullable TWHDWalletGetKey(struct TWHDWallet* _Nonnull wall
 /// \param coin a coin type
 /// \param derivation a (custom) derivation to use
 /// \note Returned object needs to be deleted with \TWPrivateKeyDelete
-/// \note Null is returned if the key cannot be derived (e.g. empty mnemonic entropy)
+/// \note Null is returned if the key cannot be derived (e.g. empty mnemonic entropy, or a non-hardened index on an Ed25519 curve)
 /// \return The private key for the specified derivation path/coin, or null on failure
 TW_EXPORT_METHOD
 struct TWPrivateKey* _Nullable TWHDWalletGetKeyDerivation(struct TWHDWallet* _Nonnull wallet, enum TWCoinType coin, enum TWDerivation derivation);
@@ -179,7 +179,7 @@ struct TWPrivateKey* _Nullable TWHDWalletGetKeyByCurve(struct TWHDWallet* _Nonnu
 /// \param change valid bip44 change
 /// \param address valid bip44 address
 /// \note Returned object needs to be deleted with \TWPrivateKeyDelete
-/// \note Null is returned if the key cannot be derived (e.g. empty mnemonic entropy)
+/// \note Null is returned if the key cannot be derived (e.g. empty mnemonic entropy, or a non-hardened index on an Ed25519 curve)
 /// \return The private key for the specified bip44 parameters, or null on failure
 TW_EXPORT_METHOD
 struct TWPrivateKey* _Nullable TWHDWalletGetDerivedKey(struct TWHDWallet* _Nonnull wallet, enum TWCoinType coin, uint32_t account, uint32_t change, uint32_t address);

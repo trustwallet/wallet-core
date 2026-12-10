@@ -138,8 +138,12 @@ bool Keys::dumpXpub(const string& coinid, string& res) {
     TWPurpose purpose = TW::purpose(ctype);
     TWHDVersion xpubVersion = TW::xpubVersion(ctype);
     HDWallet wallet(_currentMnemonic, "");
-    string xpub = wallet.getExtendedPublicKey(purpose, ctype, xpubVersion);
-    res = xpub;
+    const auto xpub = wallet.getExtendedPublicKey(purpose, ctype, xpubVersion);
+    if (!xpub) {
+        _out << "Error: cannot derive the extended public key" << endl;
+        return false;
+    }
+    res = *xpub;
     return true;
 }
 
