@@ -92,7 +92,6 @@ impl ProgrammableTransactionBuilder {
         Ok(())
     }
 
-    /// Will fail to generate if given an empty ObjVec
     pub fn move_call(
         &mut self,
         package: ObjectID,
