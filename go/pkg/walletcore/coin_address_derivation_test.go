@@ -205,35 +205,38 @@ func TestDeriveAddressesFromMnemonic(t *testing.T) {
 			t.Errorf("coin %d: no expected address, add it to expectedAddresses", coin)
 			continue
 		}
+		checkCoinAddress(t, wallet, coin, want)
+	}
+}
 
-		if got := wallet.GetAddressForCoin(coin); got != want {
-			t.Errorf("coin %d: GetAddressForCoin = %q, want %q", coin, got, want)
-		}
+func checkCoinAddress(t *testing.T, wallet *walletcore.HDWallet, coin walletcore.CoinType, want string) {
+	t.Helper()
 
-		// Deriving from the private key must give the same address.
-		key := wallet.GetKeyForCoin(coin)
-		if key == nil {
-			t.Errorf("coin %d: GetKeyForCoin returned nil", coin)
-			continue
-		}
+	if got := wallet.GetAddressForCoin(coin); got != want {
+		t.Errorf("coin %d: GetAddressForCoin = %q, want %q", coin, got, want)
+	}
+
+	// Deriving from the private key must give the same address.
+	if key := wallet.GetKeyForCoin(coin); key == nil {
+		t.Errorf("coin %d: GetKeyForCoin returned nil", coin)
+	} else {
 		if got := coin.DeriveAddress(key); got != want {
 			t.Errorf("coin %d: DeriveAddress = %q, want %q", coin, got, want)
 		}
 		key.Close()
+	}
 
-		// The address must parse back and render identically.
-		addr := walletcore.NewAnyAddressWithString(want, coin)
-		if addr == nil {
-			t.Errorf("coin %d: address %q does not parse", coin, want)
-			continue
-		}
-		if got := addr.Description(); got != want {
-			t.Errorf("coin %d: AnyAddress description = %q, want %q", coin, got, want)
-		}
-		addr.Close()
-
-		if !coin.Validate(want) {
-			t.Errorf("coin %d: Validate rejects %q", coin, want)
-		}
+	// The address must parse back and render identically.
+	addr := walletcore.NewAnyAddressWithString(want, coin)
+	if addr == nil {
+		t.Errorf("coin %d: address %q does not parse", coin, want)
+		return
+	}
+	defer addr.Close()
+	if got := addr.Description(); got != want {
+		t.Errorf("coin %d: AnyAddress description = %q, want %q", coin, got, want)
+	}
+	if !coin.Validate(want) {
+		t.Errorf("coin %d: Validate rejects %q", coin, want)
 	}
 }

@@ -42,7 +42,8 @@ jobs:
         go-version-file: go/go.mod
     - name: Install protoc-gen-go
       run: |
-        go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
+        # Built from the version pinned in go/go.mod and verified by go/go.sum.
+        cd go && go install -mod=readonly google.golang.org/protobuf/cmd/protoc-gen-go
         echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
     - name: Install system dependencies
       run: |
