@@ -122,6 +122,16 @@ namespace internal {
         return Result<void>::success();
     }
 
+    std::optional<Proto::Status> checkEVMSmartContractAddress(const std::optional<std::string>& address, const std::string& protocolName) {
+        if (!address) {
+            return generateError(Proto::ERROR_SMART_CONTRACT_ADDRESS_NOT_SET, protocolName + " protocol require the smart contract address to be set");
+        }
+        if (!Ethereum::Address::isValid(*address)) {
+            return generateError(Proto::ERROR_INVALID_SMART_CONTRACT_ADDRESS, "Invalid smart contract address: " + *address);
+        }
+        return std::nullopt;
+    }
+
     Result<uint64_t> parseUInt64(const std::string& str) {
         if (str.empty()) {
             return Result<uint64_t>::failure("Failed to parse amount: empty string");
@@ -138,8 +148,8 @@ namespace internal {
 
 Proto::Output Builder::buildStraderEVM() const {
     Proto::Output output;
-    if (!mSmartContractAddress) {
-        *output.mutable_status() = generateError(Proto::ERROR_SMART_CONTRACT_ADDRESS_NOT_SET, "Strader protocol require the smart contract address to be set");
+    if (auto error = internal::checkEVMSmartContractAddress(mSmartContractAddress, "Strader"); error) {
+        *output.mutable_status() = *error;
         return output;
     }
     auto input = Ethereum::Proto::SigningInput();
@@ -280,8 +290,8 @@ Proto::Output Builder::buildTortuga() const {
 
 Proto::Output Builder::buildLidoEVM() const {
     Proto::Output output;
-    if (!mSmartContractAddress) {
-        *output.mutable_status() = generateError(Proto::ERROR_SMART_CONTRACT_ADDRESS_NOT_SET, "Lido protocol require the smart contract address to be set");
+    if (auto error = internal::checkEVMSmartContractAddress(mSmartContractAddress, "Lido"); error) {
+        *output.mutable_status() = *error;
         return output;
     }
     auto input = Ethereum::Proto::SigningInput();
