@@ -32,7 +32,7 @@ class Signer {
   private:
     static uint32_t operationType(const Proto::SigningInput& input);
     static void encodeAddress(const Address& address, Data& data);
-    static void encodeAsset(const Proto::Asset& asset, Data& data);
+    static Result<void, Common::Proto::SigningError> encodeAsset(const Proto::Asset& asset, Data& data);
     void pad(Data& data) const;
 };
 

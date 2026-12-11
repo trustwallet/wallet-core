@@ -8,7 +8,6 @@
 #include "../Hash.h"
 #include "../PrivateKey.h"
 #include "../proto/Stellar.pb.h"
-#include <stdexcept>
 
 #include <TrustWalletCore/TWStellarMemoType.h>
 
@@ -125,18 +124,24 @@ Result<Data, Common::Proto::SigningError> Signer::encode(const Proto::SigningInp
 
     case Proto::SigningInput::kOpPayment:
         encodeAddress(Address(input.op_payment().destination()), data);
-        encodeAsset(input.op_payment().asset(), data);
+        if (auto res = encodeAsset(input.op_payment().asset(), data); !res) {
+            return Result<Data, Common::Proto::SigningError>::failure(res.error());
+        }
         encode64BE(input.op_payment().amount(), data);
         break;
 
     case Proto::SigningInput::kOpChangeTrust:
-        encodeAsset(input.op_change_trust().asset(), data);
+        if (auto res = encodeAsset(input.op_change_trust().asset(), data); !res) {
+            return Result<Data, Common::Proto::SigningError>::failure(res.error());
+        }
         encode64BE(0x7fffffffffffffff, data); // limit MAX
         break;
 
     case Proto::SigningInput::kOpCreateClaimableBalance: {
         const auto ClaimantTypeV0 = 0;
-        encodeAsset(input.op_create_claimable_balance().asset(), data);
+        if (auto res = encodeAsset(input.op_create_claimable_balance().asset(), data); !res) {
+            return Result<Data, Common::Proto::SigningError>::failure(res.error());
+        }
         encode64BE(input.op_create_claimable_balance().amount(), data);
         auto nClaimants = input.op_create_claimable_balance().claimants_size();
         encode32BE((uint32_t)nClaimants, data);
@@ -225,12 +230,13 @@ void Signer::encodeAddress(const Address& address, Data& data) {
     data.insert(data.end(), address.bytes.begin(), address.bytes.end());
 }
 
-void Signer::encodeAsset(const Proto::Asset& asset, Data& data) {
+Result<void, Common::Proto::SigningError> Signer::encodeAsset(const Proto::Asset& asset, Data& data) {
     uint32_t assetType = 0; // native
     std::string alphaUse;
     if (asset.issuer().length() > 0 && Address::isValid(asset.issuer()) && asset.alphanum4().length() > 0) {
+        // Longer codes would be silently truncated to 4 chars below, i.e. a different asset.
         if (asset.alphanum4().length() > 4) {
-            throw std::invalid_argument("alphanum4 asset code must be 4 characters or fewer");
+            return Result<void, Common::Proto::SigningError>::failure(Common::Proto::Error_invalid_params);
         }
         assetType = 1; // alphanum4
         alphaUse = asset.alphanum4();
@@ -246,6 +252,7 @@ void Signer::encodeAsset(const Proto::Asset& asset, Data& data) {
         }
         encodeAddress(Address(asset.issuer()), data);
     }
+    return Result<void, Common::Proto::SigningError>::success();
 }
 
 void Signer::pad(Data& data) const {
