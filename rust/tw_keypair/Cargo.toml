@@ -15,7 +15,7 @@ tw_encoding = { path = "../tw_encoding" }
 tw_hash = { path = "../tw_hash" }
 tw_memory = { path = "../tw_memory" }
 tw_misc = { path = "../tw_misc" }
-zeroize = "1.8.2"
+zeroize = { version = "1.8.2", features = ["derive"] }
 # ECDSA specific:
 ecdsa = "0.16.6"
 der = "0.7.3"
@@ -33,9 +33,6 @@ bitcoin = { version = "0.30.0", features = ["rand-std"] }
 secp256k1 = { version = "0.27.0", features = ["global-context", "rand-std"] }
 # TON Session key-exchange specific:
 crypto_box = "0.9.1"
-# Starknet specific:
-starknet-crypto = "0.5.0"
-starknet-ff = "0.3.2"
 tw_macros = { path = "../tw_macros" }
 
 [dev-dependencies]

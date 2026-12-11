@@ -9,7 +9,6 @@
 #include "Bitcoin/CashAddress.h"
 #include "Bitcoin/SegwitAddress.h"
 #include "Coin.h"
-#include "ImmutableX/StarkKey.h"
 #include "Mnemonic.h"
 #include "memory/memzero_wrapper.h"
 
@@ -205,9 +204,6 @@ PrivateKey HDWallet<seedSize>::getKeyByCurve(TWCurve curve, const DerivationPath
         // default path
         auto data = Data(node.private_key, node.private_key + PrivateKey::_size);
         TW::memzero(&node);
-        if (curve == TWCurveStarkex) {
-            return ImmutableX::getPrivateKeyFromEthPrivKey(PrivateKey(data, curve));
-        }
         return PrivateKey(data, curve);
     }
 }
@@ -392,7 +388,6 @@ bool deserialize(const std::string& extended, TWCurve curve, Hash::Hasher hasher
 
 const char* curveName(TWCurve curve) {
     switch (curve) {
-    case TWCurveStarkex:
     case TWCurveSECP256k1:
         return SECP256K1_NAME;
     case TWCurveED25519:

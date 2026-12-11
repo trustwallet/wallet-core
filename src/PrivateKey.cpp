@@ -17,42 +17,10 @@
 #include <TrezorCrypto/secp256k1.h>
 #include <TrezorCrypto/sodium/keypair.h>
 #include <TrezorCrypto/zilliqa.h>
-#include <ImmutableX/StarkKey.h>
 
 #include <iterator>
 
 using namespace TW;
-
-Data rust_get_public_from_private(const Data& key, TWPublicKeyType public_type) {
-    auto* privkey = Rust::tw_private_key_create_with_data(key.data(), key.size());
-    if (privkey == nullptr) {
-        return {};
-    }
-    Data toReturn;
-
-    auto* pubkey = Rust::tw_private_key_get_public_key_by_type(privkey, static_cast<uint32_t>(public_type));
-    if (pubkey == nullptr) {
-        Rust::tw_private_key_delete(privkey);
-        return {};
-    }
-
-    Rust::CByteArrayWrapper res = Rust::tw_public_key_data(pubkey);
-
-    Rust::tw_public_key_delete(pubkey);
-    Rust::tw_private_key_delete(privkey);
-    return res.data;
-}
-
-// Takes the key as a pointer into the caller's buffer, so no temporary copy of it is made.
-Data rust_private_key_sign(const byte* key, std::size_t keySize, const Data& hash, TWCurve curve) {
-    auto* priv = Rust::tw_private_key_create_with_data(key, keySize);
-    if (priv == nullptr) {
-        return {};
-    }
-    Rust::CByteArrayWrapper res = Rust::tw_private_key_sign(priv, hash.data(), hash.size(), static_cast<uint32_t>(curve));
-    Rust::tw_private_key_delete(priv);
-    return res.data;
-}
 
 bool PrivateKey::isValid(const Data& data) {
     // Check length
@@ -252,10 +220,6 @@ PublicKey PrivateKey::getPublicKey(TWPublicKeyType type) const {
         break;
     }
 
-    case TWPublicKeyTypeStarkex: {
-        result = rust_get_public_from_private(this->bytes, type);
-        break;
-    }
     }
     return PublicKey(result, type);
 }
@@ -306,10 +270,6 @@ Data PrivateKey::sign(const Data& digest, TWCurve curve) const {
             result.resize(65);
             success = ecdsa_sign_digest_checked(&nist256p1, bytes.data(), digest.data(), digest.size(), result.data(), result.data() + 64, nullptr) == 0;
         } break;
-    case TWCurveStarkex: {
-        result = rust_private_key_sign(bytes.data(), _size, digest, curve);
-        success = result.size() == 64;
-    } break;
     case TWCurveNone:
     default:
         break;

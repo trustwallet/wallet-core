@@ -24,6 +24,13 @@ impl StructuredMessageRenderer {
         let mut lines = Vec::with_capacity(msg.fields.len() + 3);
 
         if !msg.header.is_empty() {
+            // Same as a label: "A: B" as a header must not read as a field.
+            if msg.header.contains(':') {
+                return SigningError::err(SigningErrorType::Error_invalid_params).context(
+                    "'header' contains ':', which would make the rendered line ambiguous",
+                );
+            }
+
             lines.push(msg.header.to_string());
         }
 
@@ -31,6 +38,14 @@ impl StructuredMessageRenderer {
             if field.label.is_empty() {
                 return SigningError::err(SigningErrorType::Error_invalid_params)
                     .context(format!("'fields[{index}]' has an empty label"));
+            }
+
+            // A ':' here makes ("A: B", "C") render like ("A", "B: C").
+            if field.label.contains(':') {
+                return SigningError::err(SigningErrorType::Error_invalid_params).context(format!(
+                    "'fields[{index}]' label {:?} contains ':', which would make the rendered line ambiguous",
+                    field.label
+                ));
             }
 
             // An empty value would render a bare "Label:" line, which reads like a truncated
