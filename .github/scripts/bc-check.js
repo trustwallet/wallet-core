@@ -27,8 +27,8 @@ const HOT_PATHS = [
 const TOKEN_REGEX = /\[bc-check:\s*(Pass|Mitigated|Risk-Accepted|N\/A)\]\s*([0-9a-f]{40}(?![0-9a-f]))?/i;
 // Pass, Mitigated, and Risk-Accepted all require audit output.
 // N/A does not, but is invalid when the audit contains a real risk verdict.
-const AUDIT_EVIDENCE_REGEX = /(^|\n)#\s*BC-risk audit\b|(^|\n)\s*Verdict\s*:/i;
-const RISK_VERDICT_REGEX = /Verdict\s*[:\-]\s*(RISK|BLOCKER)\b/i;
+const AUDIT_EVIDENCE_REGEX = /^#\s*BC-risk audit\b|^[ \t]*Verdict\s*:/im;
+const RISK_VERDICT_REGEX = /Verdict\s*[:-]\s*(RISK|BLOCKER)\b/i;
 
 // `files` is the pulls.listFiles result, which GitHub silently truncates at 3000 entries.
 // When it holds fewer files than the PR changes, the unlisted ones may be hot, so the gate
