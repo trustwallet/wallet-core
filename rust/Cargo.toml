@@ -41,6 +41,7 @@ members = [
     "tw_memory",
     "tw_misc",
     "tw_number",
+    "tw_pq",
     "tw_proto",
     "tw_scale",
     "tw_ss58_address",

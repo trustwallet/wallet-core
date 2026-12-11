@@ -1,0 +1,29 @@
+[package]
+name = "tw_pq"
+version = "0.1.0"
+edition = "2021"
+authors = ["Paul O'Neil"]
+license = "Apache-2.0"
+description = "Quantova QCore post quantum treatment for Trust Wallet Core, opt in signing key recovery and encryption with Q1 and Q2 key formats"
+
+[dependencies]
+fips204 = { version = "0.4", default-features = false, features = ["ml-dsa-65"] }
+fips203 = { version = "0.4", default-features = false, features = ["ml-kem-768"] }
+fips205 = { version = "0.5", default-features = false, features = ["slh-dsa-sha2-128s"] }
+k256 = { version = "0.13", default-features = false, features = ["ecdsa", "ecdh", "std"] }
+hkdf = "0.12"
+sha3 = "0.10"
+aes-gcm-siv = { version = "0.11", default-features = false, features = ["aes", "alloc"] }
+bech32 = "0.11"
+zeroize = "1"
+rand_core = "0.6"
+
+[dev-dependencies]
+rand_chacha = "0.3"
+sha3 = "0.10"
+
+# secp256k1 pulls getrandom transitively through elliptic-curve. On the browser wasm target it
+# needs the js backend to compile, matching how wallet-core builds for WASM. Native and mobile
+# targets are unaffected, and the crate itself never calls it since entropy comes from the caller.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }

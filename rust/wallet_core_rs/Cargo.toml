@@ -23,6 +23,7 @@ bitcoin = ["tw_bitcoin", "tw_coin_registry"]
 ethereum = ["tw_ethereum", "tw_coin_registry"]
 evm = ["tw_evm"]
 keypair = ["tw_keypair"]
+pq = ["tw_pq", "tw_memory"]
 solana = ["tw_solana"]
 ton = ["tw_ton"]
 utils = [
@@ -46,6 +47,7 @@ tw_hash = { path = "../tw_hash", optional = true }
 tw_keypair = { path = "../tw_keypair", optional = true }
 tw_memory = { path = "../tw_memory", optional = true }
 tw_number = { path = "../tw_number", optional = true }
+tw_pq = { path = "../tw_pq", optional = true }
 tw_macros = { path = "../tw_macros" }
 tw_misc = { path = "../tw_misc" }
 tw_proto = { path = "../tw_proto", optional = true }
