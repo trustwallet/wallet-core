@@ -61,12 +61,38 @@ Result<std::string, Common::Proto::SigningError> Signer::sign() const {
     return Result<std::string, Common::Proto::SigningError>::success(Base64::encode(signature));
 }
 
+static bool isAlphanum4Asset(const Proto::Asset& asset) {
+    return !asset.issuer().empty() && Address::isValid(asset.issuer()) && !asset.alphanum4().empty();
+}
+
+// encodeAsset keeps only 4 chars, so a longer code would be signed as a different asset.
+static bool hasOverlongAssetCode(const Proto::SigningInput& input) {
+    const Proto::Asset* asset = nullptr;
+    switch (input.operation_oneof_case()) {
+    case Proto::SigningInput::kOpPayment:
+        asset = &input.op_payment().asset();
+        break;
+    case Proto::SigningInput::kOpChangeTrust:
+        asset = &input.op_change_trust().asset();
+        break;
+    case Proto::SigningInput::kOpCreateClaimableBalance:
+        asset = &input.op_create_claimable_balance().asset();
+        break;
+    default:
+        return false;
+    }
+    return isAlphanum4Asset(*asset) && asset->alphanum4().length() > 4;
+}
+
 Result<Data, Common::Proto::SigningError> Signer::encode(const Proto::SigningInput& input) const {
     if (input.has_memo_hash() && input.memo_hash().hash().size() != 32) {
         return Result<Data, Common::Proto::SigningError>::failure(Common::Proto::Error_invalid_memo);
     }
     if (input.has_memo_return_hash() && input.memo_return_hash().hash().size() != 32) {
         return Result<Data, Common::Proto::SigningError>::failure(Common::Proto::Error_invalid_memo);
+    }
+    if (hasOverlongAssetCode(input)) {
+        return Result<Data, Common::Proto::SigningError>::failure(Common::Proto::Error_invalid_params);
     }
 
     auto data = Data();
@@ -227,7 +253,7 @@ void Signer::encodeAddress(const Address& address, Data& data) {
 void Signer::encodeAsset(const Proto::Asset& asset, Data& data) {
     uint32_t assetType = 0; // native
     std::string alphaUse;
-    if (asset.issuer().length() > 0 && Address::isValid(asset.issuer()) && asset.alphanum4().length() > 0) {
+    if (isAlphanum4Asset(asset)) {
         assetType = 1; // alphanum4
         alphaUse = asset.alphanum4();
     }
