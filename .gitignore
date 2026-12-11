@@ -35,6 +35,12 @@ swift/Sources/Generated
 swift/wallet-core/
 codegen-v2/bindings/
 
+# Go bindings (generated; hand-written files in the same folder stay tracked)
+go/pkg/walletcore/*_gen.go
+go/pkg/walletcore/native/*
+!go/pkg/walletcore/native/doc.go
+go/pkg/protos/
+
 src/Generated/*.h
 src/Generated/*.cpp
 include/TrustWalletCore/TWHRP.h

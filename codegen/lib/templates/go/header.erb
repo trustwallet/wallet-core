@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// Copyright © 2017 Trust Wallet.
+//
+// This is a GENERATED FILE, changes made here WILL BE LOST.
+//
+
+package walletcore
+
+// #include "TW<%= locals[:file] %>.h"
+import "C"
+<% if GoHelper.needs_runtime?(entity) && GoHelper.needs_atomic?(entity) -%>
+
+import (
+	"runtime"
+	"sync/atomic"
+)
+<% elsif GoHelper.needs_runtime?(entity) -%>
+
+import "runtime"
+<% end -%>

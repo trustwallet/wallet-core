@@ -86,6 +86,21 @@ fi
 "$PROTOC" -I=$PREFIX/include -I=src/proto --plugin=$PREFIX/bin/protoc-gen-c-typedef --c-typedef_out include/TrustWalletCore src/proto/*.proto
 "$PROTOC" -I=$PREFIX/include -I=src/proto --plugin=$PREFIX/bin/protoc-gen-swift-typealias --swift-typealias_out swift/Sources/Generated/Protobuf src/proto/*.proto
 
+# Generate Go protobuf packages: one Go package per .proto file (go/pkg/protos/<name>), because many
+# protos declare messages with the same name (e.g. SigningInput) and would collide in a single package.
+if [ -x "$(command -v protoc-gen-go)" ]; then
+    GO_MODULE="$(awk '/^module /{print $2}' go/go.mod)"
+    GO_PROTO_OPTS=()
+    for proto_file in src/proto/*.proto; do
+        proto_name="$(basename "$proto_file" .proto)"
+        GO_PROTO_OPTS+=("--go_opt=M$(basename "$proto_file")=$GO_MODULE/pkg/protos/$(echo "$proto_name" | tr '[:upper:]' '[:lower:]')")
+    done
+    rm -rf go/pkg/protos
+    "$PROTOC" -I=$PREFIX/include -I=src/proto --go_out=go --go_opt=module="$GO_MODULE" "${GO_PROTO_OPTS[@]}" src/proto/*.proto
+else
+    echo -e "\nWARNING: skipped generating Go protobuf packages because protoc-gen-go is not installed (go install google.golang.org/protobuf/cmd/protoc-gen-go@latest)."
+fi
+
 # Generate Xcode project
 if [ -x "$(command -v xcodegen)" ] && isTargetSpecified "ios"; then
     tools/xcodegen

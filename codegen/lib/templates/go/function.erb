@@ -1,0 +1,34 @@
+<%  method = locals[:method] -%>
+<%  params = locals[:params] -%>
+<%  args = params.map { |p| GoHelper.argument(p) } -%>
+<%  call_args = ([locals[:receiver_arg]].compact + args.map(&:last)).join(', ') -%>
+<%  call = "C.TW#{entity.name}#{method.name}(#{call_args})" -%>
+<%  ret = method.return_type -%>
+<%  keep = GoHelper.keep_alive(locals[:keep_alive], params) -%>
+<%  comment = GoHelper.comment(method.comment) -%>
+<%  unless comment.empty? -%>
+<%= comment %>
+<%  end -%>
+func <%= locals[:receiver] %><%= locals[:name] %>(<%= GoHelper.params(params) %>)<%= ret.name == :void ? '' : " #{GoHelper.type(ret)}" %> {
+<%  if locals[:closed_check] -%>
+	if o.ptr == nil {
+		panic("walletcore: use of closed <%= locals[:closed_check] %>")
+	}
+<%  end -%>
+<%  args.each do |pre, _| -%>
+<%    pre.each do |line| -%>
+	<%= line %>
+<%    end -%>
+<%  end -%>
+<%  if ret.name == :void -%>
+	<%= call %>
+<%  else -%>
+	res := <%= call %>
+<%  end -%>
+<%  keep.each do |name| -%>
+	runtime.KeepAlive(<%= name %>)
+<%  end -%>
+<%  unless ret.name == :void -%>
+	return <%= GoHelper.result(ret, 'res') %>
+<%  end -%>
+}

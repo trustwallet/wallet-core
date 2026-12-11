@@ -44,17 +44,8 @@ build_android() {
     popd
 }
 
-build_go() {
-    pushd samples/go
-    echo "Building GO sample app:"`pwd`
-    go build -o main
-    echo "Building GO sample app: done"
-    popd
-}
-
 if [ "$1" = "linux" ]; then
     build_cpp
-    build_go
 fi
 
 if [ "$1" = "ios" ]; then
@@ -67,7 +58,6 @@ fi
 
 if [ "$1" = "all" ]; then
     build_cpp
-    build_go
     build_ios
     build_android
 fi
