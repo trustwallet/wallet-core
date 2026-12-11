@@ -19,7 +19,7 @@ class AnySigner {
     static auto sign(const std::string& string, TWCoinType coin) {
         Data out;
         TW::anyCoinSign(coin, TW::data(string), out);
-        return DataToVal(out);
+        return DataToVal(std::move(out));
     }
 
     /// Signs with a PrivateKey handle, so the key bytes never pass through JS.
@@ -36,7 +36,7 @@ class AnySigner {
     static auto plan(const std::string& string, TWCoinType coin) {
         Data out;
         TW::anyCoinPlan(coin, TW::data(string), out);
-        return DataToVal(out);
+        return DataToVal(std::move(out));
     }
 };
 

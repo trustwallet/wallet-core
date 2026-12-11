@@ -2,18 +2,20 @@
   method = locals[:method]
   arguments = locals[:arguments] || ['instance'] + WasmCppHelper.arguments(method.parameters.drop(1))
   call = render('cpp/method_call.erb', { method: method, arguments: arguments })
-
+  data_params = method.parameters.select { |p| p.type.name == :data }
+-%>
+<% data_params.each do |p| -%>
+    defer { memzero(<%= p.name %>Data.data(), <%= p.name %>Data.size()); };
+<% end -%>
+<%
   # Method returns data (a null result becomes JS null)
   if should_return_data(method) -%>
     return TWDataToVal(<%= call %>);
 <%
   # Method returns a string (a null result becomes JS null)
-  elsif should_return_string(method)
-    if method.return_type.is_nullable -%>
+  elsif should_return_string(method) -%>
     return TWStringToVal(<%= call %>);
-<%  else -%>
-    return TWStringToStd(<%= call %>);
-<%  end
+<%
 
   # Method returns a class or struct (a null result becomes JS null)
   elsif method.return_type.is_class || method.return_type.is_struct
