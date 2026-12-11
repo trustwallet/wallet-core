@@ -19,7 +19,8 @@ class Signer {
   public:
     const Proto::SigningInput& input;
 
-    Signer(const Proto::SigningInput& input) : input(input) {}
+    /// Throws `std::invalid_argument` if `from_address` or `to_address` is not a valid ICON address.
+    explicit Signer(const Proto::SigningInput& input);
 
     /// Signs an Icon transaction.
     Proto::SigningOutput sign() const;
@@ -28,7 +29,7 @@ class Signer {
     std::string preImage() const noexcept;
 
     /// Encodes a signed transaction as JSON.
-    std::string encode(const Data& signature) const noexcept;
+    std::string encode(const Data& signature) const;
 
     TW::Data hashImage(const Data& image) const;
 

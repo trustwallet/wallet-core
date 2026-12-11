@@ -79,13 +79,20 @@ impl TransactionFactory {
         Self {
             max_gas_amount: MAX_GAS_AMOUNT,
             gas_unit_price: GAS_UNIT_PRICE,
+            // Placeholder only: `new_from_protobuf` always replaces it with
+            // `SigningInput.expiration_timestamp_secs`. The value is an absolute Unix timestamp in seconds,
+            // not a duration, and wallet-core does not read the clock, so callers must set it
+            // (e.g. now + a short TTL) and re-sign if the transaction expires before submission.
             transaction_expiration_time: 30,
             chain_id,
         }
     }
 
     pub fn new_from_protobuf(input: SigningInput) -> SigningResult<TransactionBuilder> {
-        let factory = TransactionFactory::new(input.chain_id as u8)
+        let chain_id = u8::try_from(input.chain_id)
+            .tw_err(SigningErrorType::Error_invalid_params)
+            .context("'chain_id' must be in range 0..=255")?;
+        let factory = TransactionFactory::new(chain_id)
             .with_gas_unit_price(input.gas_unit_price)
             .with_max_gas_amount(input.max_gas_amount)
             .with_transaction_expiration_time(input.expiration_timestamp_secs);
