@@ -96,6 +96,13 @@ jobs:
         run: |
           tools/coverage sonar
 
+      - name: Generate JS coverage report for SonarCloud
+        run: |
+          node --test --experimental-test-coverage \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=lcov --test-reporter-destination=coverage-js.lcov \
+            .github/scripts/*.test.js
+
       - name: SonarCloud Scan
         run: |
           ./tools/sonarcloud-analysis
