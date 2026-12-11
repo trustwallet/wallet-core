@@ -67,3 +67,51 @@ fn test_binance_sign_wallet_connect_case_1() {
     let expected_signature_json = r#"{"pub_key":{"type":"tendermint/PubKeySecp256k1","value":"Amo1kgCI2Yw4iMpoxT38k/RWRgJgbLuH8P5e5TPbOOUC"},"signature":"PCTHhMa7+Z1U/6uxU+3LbTxKd0k231xypdMolyVvjgYvMg+0dTMC+wqW8IxHWXTSDt/Ronu+7ac1h/WN3JWJdQ=="}"#;
     assert_eq!(signing_output.signature_json, expected_signature_json);
 }
+
+/// `BinanceMessageEnum` is untagged, so a message with extra fields must not be accepted as the first variant it
+/// happens to fit (e.g. an HTLT carrying a Send's fields), and unknown keys in nested inputs/coins are rejected too.
+#[test]
+fn test_binance_wallet_connect_rejects_unknown_message_fields() {
+    let send_with_htlt_fields = |request: &mut serde_json::Value| {
+        let msg = request["signDoc"]["msgs"][0].as_object_mut().unwrap();
+        msg.insert(
+            "amount".into(),
+            serde_json::json!([{ "amount": 1, "denom": "BNB" }]),
+        );
+        msg.insert("cross_chain".into(), false.into());
+        msg.insert("expected_income".into(), "1:BNB".into());
+        msg.insert(
+            "from".into(),
+            "bnb1grpf0955h0ykzq3ar5nmum7y6gdfl6lxfn46h2".into(),
+        );
+        msg.insert("height_span".into(), 400_000.into());
+        msg.insert("random_number_hash".into(), "00".repeat(32).into());
+        msg.insert("recipient_other_chain".into(), "".into());
+        msg.insert("sender_other_chain".into(), "".into());
+        msg.insert("timestamp".into(), 1_567_746_273.into());
+        msg.insert(
+            "to".into(),
+            "bnb13zeh6hs97d5eu2s5qerguhv8ewwue6u4ywa6yf".into(),
+        );
+    };
+    let unknown_key_in_coin = |request: &mut serde_json::Value| {
+        request["signDoc"]["msgs"][0]["inputs"][0]["coins"][0]["unknown"] = 1.into();
+    };
+
+    for modify in [
+        &send_with_htlt_fields as &dyn Fn(&mut serde_json::Value),
+        &unknown_key_in_coin,
+    ] {
+        let mut request: serde_json::Value = serde_json::from_str(WC_SIGN_REQUEST_CASE_1).unwrap();
+        modify(&mut request);
+
+        let input = WCProto::ParseRequestInput {
+            protocol: WCProto::Protocol::V2,
+            method: WCProto::Method::CosmosSignAmino,
+            payload: request.to_string().into(),
+        };
+        let mut parser = WalletConnectRequestHelper::default();
+        let output = parser.parse(CoinType::Binance, &input);
+        assert_ne!(output.error, SigningError::OK, "{request}");
+    }
+}
