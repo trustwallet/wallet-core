@@ -327,6 +327,34 @@ TEST(CardanoSigning, ErrorDoPlan) {
     }
 }
 
+TEST(CardanoSigning, PlanAdaOnlyFullAmountKeepsTokens) {
+    const auto sundaeKey = std::string(sundaeTokenPolicy) + "_SUNDAE";
+    for (const uint64_t amount : {8000000ul, 9000000ul}) {
+        SCOPED_TRACE(amount);
+        auto input = createSampleInput(amount);
+        auto* token = input.mutable_utxos(0)->add_token_amount();
+        token->set_policy_id(sundaeTokenPolicy);
+        token->set_asset_name_hex("53554e444145");
+        const auto tokenAmount = store(uint256_t(20000000));
+        token->set_amount(tokenAmount.data(), tokenAmount.size());
+
+        auto signer = Signer(input);
+        const auto plan = signer.doPlan();
+        EXPECT_EQ(plan.error, Common::Proto::Error_low_balance);
+        EXPECT_EQ(plan.outputTokens.getAmount(sundaeKey), 0);
+    }
+}
+
+TEST(CardanoSigning, PlanAdaOnlyFullAmountNoTokensUsesMax) {
+    const auto input = createSampleInput(8000000);
+    auto signer = Signer(input);
+    const auto plan = signer.doPlan();
+    EXPECT_EQ(plan.error, Common::Proto::OK);
+    EXPECT_EQ(plan.utxos.size(), 2ul);
+    EXPECT_EQ(plan.change, 0ul);
+    EXPECT_EQ(plan.amount + plan.fee, 8000000ul);
+}
+
 TEST(CardanoSigning, PlanDepositExceedsInputs) {
     // 1.5 ADA in the only UTXO, 2 ADA staking deposit
     auto input = createSampleInput(1000000, 1);
