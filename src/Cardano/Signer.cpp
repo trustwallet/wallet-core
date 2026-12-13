@@ -505,6 +505,7 @@ TransactionPlan Signer::doPlan() const {
     // Check input UTXOs, process, sum ADA and token amounts
     auto utxos = std::vector<TxInput>();
     uint64_t inputSum = 0;
+    bool inputsHaveTokens = false;
     for (auto i = 0; i < input.utxos_size(); ++i) {
         const auto& utxo = input.utxos(i);
         utxos.emplace_back(TxInput::fromProto(utxo));
@@ -513,6 +514,7 @@ TransactionPlan Signer::doPlan() const {
             return plan;
         }
         inputSum += utxo.amount();
+        inputsHaveTokens = inputsHaveTokens || utxo.token_amount_size() > 0;
     }
     if (inputSum == 0 || input.utxos_size() == 0) {
         plan.error = Common::Proto::Error_missing_input_utxos;
@@ -558,7 +560,12 @@ TransactionPlan Signer::doPlan() const {
 
     // if amount requested is the same or more than available amount, it cannot be satisfied, but
     // treat this case as MaxAmount, and send maximum available (which will be less)
+    // not with tokens in the inputs, as max would send them too
     if (!maxAmount && input.transfer_message().amount() >= inputSumAfterDeposit) {
+        if (inputsHaveTokens) {
+            plan.error = Common::Proto::Error_low_balance;
+            return plan;
+        }
         maxAmount = true;
     }
 
