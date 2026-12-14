@@ -202,6 +202,32 @@ TEST(NanoSigner, signInvalid7) {
     ASSERT_THROW(Signer signer(input), std::invalid_argument);
 }
 
+TEST(NanoSigner, signBalanceIsStrictDecimal) {
+    const auto privateKey = PrivateKey(parse_hex(kPrivateKey), TWCurveED25519Blake2bNano);
+    const auto parentBlock = parse_hex("f9a323153daefe041efb94d69b9669c882c935530ed953bbe8a665dfedda9696");
+    const auto linkBlock = parse_hex("491fca2c69a84607d374aaf1f6acd3ce70744c5be0721b5ed394653e85233507");
+
+    auto input = Proto::SigningInput();
+    input.set_private_key(privateKey.bytes.data(), privateKey.bytes.size());
+    input.set_parent_block(parentBlock.data(), parentBlock.size());
+    input.set_link_block(linkBlock.data(), linkBlock.size());
+    input.set_representative(kRepOfficial1);
+
+    // Decimal raw amounts from 0 to 2^128 - 1 are signed.
+    for (const auto* balance : {"0", "8", "10", "340282366920938463463374607431768211455"}) {
+        input.set_balance(balance);
+        EXPECT_NO_THROW(Signer signer(input)) << balance;
+    }
+
+    // Octal, hex, signed and out-of-range strings used to be signed as a different number
+    // than the one written into the block JSON ("010" as 8, "-1" as 2^128 - 1, 2^128 as 0).
+    for (const auto* balance : {"010", "0x10", "-1", "+1", " 1", "1 ", "340282366920938463463374607431768211456",
+                                "0000000000000000000000000000000000000001"}) {
+        input.set_balance(balance);
+        EXPECT_THROW(Signer signer(input), std::invalid_argument) << balance;
+    }
+}
+
 TEST(NanoSigner, buildUnsignedTxBytes) {
     const auto privateKey = PrivateKey(parse_hex(kPrivateKey), TWCurveED25519Blake2bNano);
     const auto publicKey = privateKey.getPublicKey(TWPublicKeyTypeED25519Blake2b);
