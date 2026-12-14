@@ -745,6 +745,44 @@ TEST(BitcoinSigning, SignDepositBtcToZetaChain) {
     EXPECT_EQ(hex(output.encoded()), expectedTx);
 }
 
+TEST(BitcoinSigning, SignOpReturnIndexOutOfRange) {
+    const auto myPrivateKey = PrivateKey(parse_hex("428d66be0b5a620f126a00fa67637222ce3dc9badfe5c605189520760810cfac"), TWCurveSECP256k1);
+    auto myPublicKey = myPrivateKey.getPublicKey(TWPublicKeyTypeSECP256k1);
+    auto utxoPubkeyHash = Hash::ripemd(Hash::sha256(myPublicKey.bytes));
+    auto redeemScript = Script::buildPayToWitnessPublicKeyHash(utxoPubkeyHash);
+    const auto opReturnData = parse_hex("a8491D40d4F71A752cA41DA0516AEd80c33a1B56");
+    auto utxoHash0 = parse_hex("17a6adb5db1e33c87467a58aa31cddbb3800052315015cf3cf1c2b0119310e20");
+    std::reverse(utxoHash0.begin(), utxoHash0.end());
+
+    Proto::SigningInput signingInput;
+    signingInput.set_coin_type(TWCoinTypeBitcoin);
+    signingInput.set_hash_type(TWBitcoinSigHashTypeAll);
+    signingInput.set_byte_fee(15);
+    signingInput.set_amount(10000);
+    signingInput.set_to_address("bc1qm24wp577nk8aacckv8np465z3dvmu7ry45el6y");
+    signingInput.set_change_address("bc1q2sphzvc2uqmxqte2w9dd4gzy4sy9vvfv0me9ke");
+    signingInput.set_fixed_dust_threshold(546);
+    signingInput.set_output_op_return(opReturnData.data(), opReturnData.size());
+    // Past the end of the outputs: must be clamped, not written out of bounds.
+    signingInput.mutable_output_op_return_index()->set_index(10);
+    signingInput.add_private_key(myPrivateKey.bytes.data(), myPrivateKey.bytes.size());
+
+    auto utxo0 = signingInput.add_utxo();
+    utxo0->set_script(redeemScript.bytes.data(), redeemScript.bytes.size());
+    utxo0->set_amount(20000);
+    utxo0->mutable_out_point()->set_hash(std::string(utxoHash0.begin(), utxoHash0.end()));
+    utxo0->mutable_out_point()->set_index(0);
+    utxo0->mutable_out_point()->set_sequence(UINT32_MAX);
+
+    Proto::SigningOutput output;
+    ANY_SIGN(signingInput, TWCoinTypeBitcoin);
+    EXPECT_EQ(output.error(), Common::Proto::SigningError::OK);
+    ASSERT_EQ(output.transaction().outputs_size(), 3);
+    EXPECT_EQ(output.transaction().outputs(0).value(), 10000);
+    // OP_RETURN is appended last.
+    EXPECT_EQ(output.transaction().outputs(2).value(), 0);
+}
+
 TEST(BitcoinSigning, SignInvalidOutPointHash) {
     const auto privateKey = parse_hex("4646464646464646464646464646464646464646464646464646464646464646");
     const auto ownAddress = "bc1qhkfq3zahaqkkzx5mjnamwjsfpq2jk7z00ppggv";
