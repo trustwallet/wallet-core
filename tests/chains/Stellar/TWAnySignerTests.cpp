@@ -249,4 +249,36 @@ TEST(TWAnySingerStellar, Sign_MemoReturnHash_InvalidSize) {
     EXPECT_TRUE(output.signature().empty());
 }
 
+TEST(TWAnySingerStellar, Sign_Asset_Alphanum4TooLong) {
+    auto key = parse_hex("3c0635f8638605aed6e461cf3fa2d508dd895df1a1655ff92c79bfbeaf88d4b9");
+    Proto::SigningInput input;
+    input.set_passphrase(TWStellarPassphrase_Stellar);
+    input.set_account("GDFEKJIFKUZP26SESUHZONAUJZMBSODVN2XBYN4KAGNHB7LX2OIXLPUL");
+    input.set_fee(1000);
+    input.set_sequence(144098454883270661);
+    input.set_private_key(key.data(), key.size());
+
+    Proto::Asset asset;
+    asset.set_issuer("GA6HCMBLTZS5VYYBCATRBRZ3BZJMAFUDKYYF6AH6MVCMGWMRDNSWJPIH");
+    asset.set_alphanum4("MOBIX");
+
+    input.mutable_op_payment()->set_destination("GA3ISGYIE2ZTH3UAKEKBVHBPKUSL3LT4UQ6C5CUGP2IM5F467O267KI7");
+    *input.mutable_op_payment()->mutable_asset() = asset;
+    input.mutable_op_payment()->set_amount(12000000);
+    {
+        Proto::SigningOutput output;
+        ANY_SIGN(input, TWCoinTypeStellar);
+        EXPECT_EQ(output.error(), Common::Proto::Error_invalid_params);
+        EXPECT_TRUE(output.signature().empty());
+    }
+
+    *input.mutable_op_change_trust()->mutable_asset() = asset;
+    {
+        Proto::SigningOutput output;
+        ANY_SIGN(input, TWCoinTypeStellar);
+        EXPECT_EQ(output.error(), Common::Proto::Error_invalid_params);
+        EXPECT_TRUE(output.signature().empty());
+    }
+}
+
 } // namespace TW::Stellar::tests
