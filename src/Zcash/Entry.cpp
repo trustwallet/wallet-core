@@ -17,14 +17,8 @@ bool Entry::validateAddress(TWCoinType coin, const std::string& address, const P
         auto* base58Prefix = std::get_if<Base58Prefix>(&addressPrefix);
         return base58Prefix ? Bitcoin::Address::isValid(address, {{base58Prefix->p2pkh}, {base58Prefix->p2sh}}) : false;
     }
-    if (TAddress::isValid(address)) {
-        return true;
-    }
-    const auto* bech32Prefix = std::get_if<Bech32Prefix>(&addressPrefix);
-    if (bech32Prefix != nullptr && *bech32Prefix != nullptr) {
-        return TexAddress::isValid(address, std::string(*bech32Prefix));
-    }
-    return TexAddress::isValid(address, coin);
+    // TEX always uses the registry HRP: addressToData has no prefix to match a caller-chosen one.
+    return TAddress::isValid(address) || TexAddress::isValid(address, coin);
 }
 
 std::string Entry::deriveAddress(TWCoinType coin, const PublicKey& publicKey, [[maybe_unused]] TWDerivation derivation, const PrefixVariant& addressPrefix) const {
@@ -44,6 +38,9 @@ Data Entry::addressToData(TWCoinType coin, const std::string& address) const {
     if (TexAddress::isValid(address, coin)) {
         const auto addr = TexAddress(address);
         return {addr.getKeyHash()};
+    }
+    if (!TAddress::isValid(address)) {
+        return {};
     }
     const auto addr = TAddress(address);
     return {addr.bytes.begin() + 2, addr.bytes.end()};
