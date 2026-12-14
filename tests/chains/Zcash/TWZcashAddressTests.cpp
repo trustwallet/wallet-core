@@ -32,8 +32,7 @@ TEST(TWZcash, TexAddressRejectsOtherHrp) {
     const auto testnet = STRING(texTestnetAddress);
     EXPECT_FALSE(TWAnyAddressIsValid(testnet.get(), TWCoinTypeZcash));
     EXPECT_FALSE(TWAnyAddressIsValidBech32(testnet.get(), TWCoinTypeZcash, STRING("tex").get()));
-    const auto address = WRAP(TWAnyAddress, TWAnyAddressCreateWithString(testnet.get(), TWCoinTypeZcash));
-    EXPECT_EQ(address.get(), nullptr);
+    EXPECT_EQ(TWAnyAddressCreateWithString(testnet.get(), TWCoinTypeZcash), nullptr);
 
     EXPECT_TRUE(TWAnyAddressIsValidBech32(STRING("tex1auz6gx89x2wcku6gswdvaz2nf9x3seex6px6v0").get(), TWCoinTypeZcash, STRING("tex").get()));
 }
