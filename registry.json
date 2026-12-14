@@ -157,6 +157,39 @@
     }
   },
   {
+    "id": "maza",
+    "name": "MazaCoin",
+    "coinId": 13,
+    "symbol": "MAZA",
+    "decimals": 8,
+    "blockchain": "Bitcoin",
+    "derivation": [
+      {
+        "path": "m/44'/13'/0'/0/0",
+        "xpub": "xpub",
+        "xprv": "xprv"
+      }
+    ],
+    "curve": "secp256k1",
+    "publicKeyType": "secp256k1",
+    "p2pkhPrefix": 50,
+    "p2shPrefix": 9,
+    "hrp": "maza",
+    "publicKeyHasher": "sha256ripemd",
+    "base58Hasher": "sha256d",
+    "explorer": {
+      "url": "https://mazaexplorer.samitest.space",
+      "txPath": "/tx/",
+      "accountPath": "/address/"
+    },
+    "info": {
+      "url": "https://mazacoin.org",
+      "source": "https://github.com/mazacoin/maza",
+      "rpc": "",
+      "documentation": "https://github.com/mazacoin/maza/blob/master/README.md"
+    }
+  },
+  {
     "id": "viacoin",
     "name": "Viacoin",
     "coinId": 14,
