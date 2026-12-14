@@ -71,6 +71,14 @@ TEST(BitcoinCash, LegacyToCashAddr) {
     assertStringsEqual(cashAddressString, "bitcoincash:qruxj7zq6yzpdx8dld0e9hfvt7u47zrw9gfr5hy0vh");
 }
 
+TEST(BitcoinCash, AnyAddressDataLegacyAddress) {
+    // Legacy Base58 addresses pass Bitcoin Cash validation, but getData() throws on them.
+    auto address = WRAP(TWAnyAddress, TWAnyAddressCreateWithString(STRING("1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2").get(), TWCoinTypeBitcoinCash));
+    ASSERT_NE(address.get(), nullptr);
+    auto data = WRAPD(TWAnyAddressData(address.get()));
+    EXPECT_EQ(TWDataSize(data.get()), 0ul);
+}
+
 TEST(BitcoinCash, LockScript) {
     auto address = WRAP(TWAnyAddress, TWAnyAddressCreateWithString(STRING("bitcoincash:qpk05r5kcd8uuzwqunn8rlx5xvuvzjqju5rch3tc0u").get(), TWCoinTypeBitcoinCash));
     auto data = WRAPD(TWAnyAddressData(address.get()));
