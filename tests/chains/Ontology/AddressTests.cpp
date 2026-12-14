@@ -19,6 +19,17 @@ TEST(OntologyAddress, validation) {
     ASSERT_TRUE(Address::isValid("ANDfjwrUroaVtvBguDtrWKRMyxFwvVwnZD"));
 }
 
+// Same hash as Af1n2cZHhMZumNqKgw9sfCNoTWu9de4NDn, re-encoded with another version byte (valid checksum).
+TEST(OntologyAddress, rejectsWrongVersion) {
+    const auto version0x16 = "AFgB3WFzzB72wwhEfWpZB571q1eCqYS48x";
+    const auto bitcoinP2pkh = "1QEuP7hfNCukxQdL8HVYWK7hyuyTHEtNS8";
+    EXPECT_FALSE(Address::isValid(version0x16));
+    EXPECT_FALSE(Address::isValid(bitcoinP2pkh));
+    EXPECT_ANY_THROW(Address(std::string(version0x16)));
+
+    EXPECT_TRUE(Address::isValid("Af1n2cZHhMZumNqKgw9sfCNoTWu9de4NDn"));
+}
+
 TEST(OntologyAddress, fromPubKey) {
     auto address = Address(
         PublicKey(parse_hex("031bec1250aa8f78275f99a6663688f31085848d0ed92f1203e447125f927b7486"), TWPublicKeyTypeSECP256k1));

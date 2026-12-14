@@ -99,6 +99,29 @@ TEST(TWAnySingerOntology, OntTransfer) {
     //           hex(output.encoded()));
 }
 
+TEST(TWAnySingerOntology, OntTransferRejectsWrongVersionAddress) {
+    auto ownerPrivateKey =
+        parse_hex("4646464646464646464646464646464646464646464646464646464646464646");
+    auto payerPrivateKey =
+        parse_hex("4646464646464646464646464646464646464646464646464646464646464652");
+    auto input = Proto::SigningInput();
+    input.set_contract("ONT");
+    input.set_method("transfer");
+    input.set_nonce(2338116610);
+    input.set_owner_private_key(ownerPrivateKey.data(), ownerPrivateKey.size());
+    input.set_payer_private_key(payerPrivateKey.data(), payerPrivateKey.size());
+    // Version 0x16 alias of Af1n2cZHhMZumNqKgw9sfCNoTWu9de4NDn (valid checksum).
+    input.set_to_address("AFgB3WFzzB72wwhEfWpZB571q1eCqYS48x");
+    input.set_amount(1);
+    input.set_gas_price(500);
+    input.set_gas_limit(20000);
+
+    Proto::SigningOutput output;
+    ANY_SIGN(input, TWCoinTypeOntology);
+
+    EXPECT_TRUE(output.encoded().empty());
+}
+
 TEST(TWAnySingerOntology, OngDecimals) {
     // curl  -H "Content-Type: application/json"  -X POST -d '{"Action":"sendrawtransaction",
     // "Version":"1.0.0","Data":"00d1e3f2e679000000000000000000000000000000000000000000000000000000000000000000000000380008646563696d616c731400000000000000000000000000000000000000020068164f6e746f6c6f67792e4e61746976652e496e766f6b650000"}'
