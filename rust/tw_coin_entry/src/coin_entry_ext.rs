@@ -55,6 +55,15 @@ pub trait CoinEntryExt {
     /// Signs a transaction declared as the given `input`.
     fn sign(&self, coin: &dyn CoinContext, input: &[u8]) -> ProtoResult<Data>;
 
+    /// Signs a transaction declared as the given `input`, which carries no private key, with
+    /// `private_key`. See [`CoinEntry::set_private_key`].
+    fn sign_with_private_key<'a>(
+        &self,
+        coin: &dyn CoinContext,
+        input: &'a [u8],
+        private_key: &'a [u8],
+    ) -> SigningResult<Data>;
+
     /// Returns `true` if the chain supports JSON signing.
     fn supports_json_signing(&self) -> bool;
 
@@ -163,6 +172,18 @@ where
         let input: T::SigningInput<'_> = deserialize(input)?;
         let output = <Self as CoinEntry>::sign(self, coin, input);
         serialize(&output)
+    }
+
+    fn sign_with_private_key<'a>(
+        &self,
+        coin: &dyn CoinContext,
+        input: &'a [u8],
+        private_key: &'a [u8],
+    ) -> SigningResult<Data> {
+        let mut input: T::SigningInput<'a> = deserialize(input)?;
+        self.set_private_key(&mut input, private_key)?;
+        let output = <Self as CoinEntry>::sign(self, coin, input);
+        Ok(serialize(&output)?)
     }
 
     fn supports_json_signing(&self) -> bool {

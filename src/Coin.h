@@ -121,6 +121,13 @@ std::string anySignJSON(TWCoinType coinType, const std::string& json, const Data
 
 bool supportsJSONSigning(TWCoinType coinType);
 
+/// Whether `anyCoinSignWithPrivateKey` is supported for the coin.
+bool supportsSigningWithPrivateKey(TWCoinType coinType);
+
+/// Signs `dataIn`, a SigningInput that carries no private key, with `privateKey`. See
+/// `CoinEntry::signWithPrivateKey`.
+void anyCoinSignWithPrivateKey(TWCoinType coinType, const Data& dataIn, const PrivateKey& privateKey, Data& dataOut);
+
 void anyCoinPlan(TWCoinType coinType, const Data& dataIn, Data& dataOut);
 
 Data anyCoinPreImageHashes(TWCoinType coinType, const Data& txInputData);
@@ -140,6 +147,7 @@ struct Derivation {
 struct CoinInfo {
     const char* id;
     const char* name;
+    const char* nativeTokenName;
     TWBlockchain blockchain;
     TWPurpose purpose;
     TWCurve curve;

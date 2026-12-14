@@ -46,6 +46,7 @@ enum StatusCode {
   ERROR_SMART_CONTRACT_ADDRESS_NOT_SET = 3;
   ERROR_INPUT_PROTO_DESERIALIZATION = 4;
   ERROR_OPERATION_NOT_SUPPORTED_BY_PROTOCOL = 5;
+  ERROR_INVALID_SMART_CONTRACT_ADDRESS = 6;
 }
 
 // Message to represent the status of an operation
@@ -103,7 +104,8 @@ message Input {
     Withdraw withdraw = 3;
   }
 
-  // Optional smart contract address for EVM-based chains
+  // Optional smart contract address for EVM-based chains.
+  // The transaction is sent to this address; only its format is validated, so it must come from a trusted source.
   string smart_contract_address = 4;
 
   // Protocol to be used for liquid staking

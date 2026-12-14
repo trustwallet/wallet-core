@@ -7,6 +7,7 @@
 #include "Address.h"
 #include "../Bitcoin/SegwitAddress.h"
 #include "Signer.h"
+#include "../Bitcoin/Signer.h"
 
 namespace TW::Groestlcoin {
 
@@ -44,6 +45,10 @@ TW::Data Entry::addressToData([[maybe_unused]] TWCoinType coin, const std::strin
 
 void Entry::sign([[maybe_unused]] TWCoinType coin, const TW::Data& dataIn, TW::Data& dataOut) const {
     signTemplate<Signer, Bitcoin::Proto::SigningInput, Bitcoin::Proto::SigningOutput>(dataIn, dataOut);
+}
+
+void Entry::signWithPrivateKey(TWCoinType coin, const Data& dataIn, const PrivateKey& privateKey, Data& dataOut) const {
+    Bitcoin::Signer::signWithPrivateKey<Bitcoin::Proto::SigningOutput>(coin, dataIn, privateKey, dataOut);
 }
 
 void Entry::plan([[maybe_unused]] TWCoinType coin, const TW::Data& dataIn, TW::Data& dataOut) const {

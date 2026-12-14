@@ -6,7 +6,7 @@ use crate::ecdsa::{nist256p1, secp256k1};
 use crate::schnorr;
 use crate::traits::VerifyingKeyTrait;
 use crate::tw::PublicKeyType;
-use crate::{ed25519, starkex, KeyPairError, KeyPairResult};
+use crate::{ed25519, KeyPairError, KeyPairResult};
 use tw_misc::traits::ToBytesVec;
 use tw_misc::try_or_false;
 
@@ -22,7 +22,6 @@ pub enum PublicKey {
     Ed25519Blake2b(ed25519::blake2b::PublicKey),
     Curve25519Waves(ed25519::waves::PublicKey),
     Ed25519ExtendedCardano(Box<ed25519::cardano::ExtendedPublicKey>),
-    Starkex(starkex::PublicKey),
     Schnorr(schnorr::PublicKey),
 }
 
@@ -68,10 +67,6 @@ impl PublicKey {
                 let pubkey = ed25519::cardano::ExtendedPublicKey::try_from(bytes.as_slice())?;
                 Ok(PublicKey::Ed25519ExtendedCardano(Box::new(pubkey)))
             },
-            PublicKeyType::Starkex => {
-                let pubkey = starkex::PublicKey::try_from(bytes.as_slice())?;
-                Ok(PublicKey::Starkex(pubkey))
-            },
             PublicKeyType::Schnorr => {
                 let pubkey = schnorr::PublicKey::try_from(bytes.as_slice())?;
                 Ok(PublicKey::Schnorr(pubkey))
@@ -112,7 +107,6 @@ impl PublicKey {
             PublicKey::Ed25519ExtendedCardano(cardano) => {
                 verify_impl(cardano.as_ref(), sig, message)
             },
-            PublicKey::Starkex(stark) => verify_impl(stark, sig, message),
             PublicKey::Schnorr(schnorr) => verify_impl(schnorr, sig, message),
         }
     }
@@ -128,7 +122,6 @@ impl PublicKey {
             PublicKey::Ed25519Blake2b(blake) => blake.to_vec(),
             PublicKey::Curve25519Waves(waves) => waves.to_vec(),
             PublicKey::Ed25519ExtendedCardano(cardano) => cardano.to_vec(),
-            PublicKey::Starkex(stark) => stark.to_vec(),
             PublicKey::Schnorr(schnorr) => schnorr.to_vec(),
         }
     }
@@ -179,7 +172,6 @@ impl PublicKey {
             PublicKey::Ed25519Blake2b(_) => PublicKeyType::Ed25519Blake2b,
             PublicKey::Curve25519Waves(_) => PublicKeyType::Curve25519Waves,
             PublicKey::Ed25519ExtendedCardano(_) => PublicKeyType::Ed25519ExtendedCardano,
-            PublicKey::Starkex(_) => PublicKeyType::Starkex,
             PublicKey::Schnorr(_) => PublicKeyType::Schnorr,
         }
     }

@@ -21,5 +21,3 @@ enums:
     value: 6
   - name: ed25519Cardano
     value: 7
-  - name: starkex
-    value: 8

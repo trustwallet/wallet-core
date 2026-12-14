@@ -49,4 +49,32 @@ TEST(TWAnySignerEOS, Sign) {
     }
 }
 
+// `decimals` is a uint32 in the proto but a uint8 in `Asset`: 260 would wrap to 4 and be signed with the
+// wrong precision. It must be rejected before the narrowing cast.
+TEST(TWAnySignerEOS, SignRejectsTooManyDecimals) {
+    Proto::SigningInput input;
+    auto chainId = parse_hex("cf057bbfb72640471fd910bcb67639c22df9f92470936cddc1ade0e2f2e7dc4f");
+    auto refBlock = parse_hex("000067d6f6a7e7799a1f3d487439a679f8cf95f1c986f35c0d2fa320f51a7144");
+    auto key = parse_hex("559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd");
+
+    auto& asset = *input.mutable_asset();
+    asset.set_amount(300000);
+    asset.set_decimals(260);
+    asset.set_symbol("TKN");
+
+    input.set_chain_id(chainId.data(), chainId.size());
+    input.set_reference_block_id(refBlock.data(), refBlock.size());
+    input.set_reference_block_time(1554209118);
+    input.set_currency("token");
+    input.set_sender("token");
+    input.set_recipient("eosio");
+    input.set_private_key(key.data(), key.size());
+    input.set_private_key_type(Proto::KeyType::MODERNK1);
+
+    Proto::SigningOutput output;
+    ANY_SIGN(input, TWCoinTypeEOS);
+    EXPECT_EQ(output.error(), Common::Proto::Error_internal);
+    EXPECT_TRUE(output.json_encoded().empty());
+}
+
 } // namespace TW::EOS::tests

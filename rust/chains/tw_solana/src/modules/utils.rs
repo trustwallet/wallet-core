@@ -16,7 +16,7 @@ use crate::modules::message_decompiler::{InstructionWithoutAccounts, MessageDeco
 use crate::modules::proto_builder::ProtoBuilder;
 use crate::modules::tx_signer::TxSigner;
 use crate::modules::PubkeySignatureMap;
-use crate::transaction::versioned::VersionedTransaction;
+use crate::transaction::versioned::{VersionedMessage, VersionedTransaction};
 use crate::SOLANA_ALPHABET;
 use std::borrow::Cow;
 use std::str::FromStr;
@@ -33,6 +33,15 @@ use tw_proto::Solana::Proto;
 pub struct SolanaTransaction;
 
 impl SolanaTransaction {
+    /// Whether `message` is exactly a Solana transaction message: a complete legacy or v0 message
+    /// whose header and indexes are consistent, with no bytes before or after it. Signing such
+    /// bytes as an arbitrary message would produce a signature a validator accepts for that
+    /// transaction. Padded or truncated messages, off-chain messages (0xff prefix) and other
+    /// versions are not transaction messages.
+    pub fn is_transaction_message(message: &[u8]) -> bool {
+        VersionedMessage::from_exact_bytes(message).is_some_and(|msg| msg.has_valid_indexes())
+    }
+
     pub fn update_blockhash_and_sign(
         encoded_tx: &str,
         recent_blockhash: &str,

@@ -12,8 +12,7 @@ namespace TW::Ethereum {
 
 enum class MessageType {
     Legacy = 1,
-    Eip155 = 2,
-    ImmutableX = 3
+    Eip155 = 2
 };
 
 class MessageSigner {

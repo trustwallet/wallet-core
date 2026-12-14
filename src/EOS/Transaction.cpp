@@ -9,6 +9,7 @@
 #include <TrezorCrypto/ripemd160.h>
 
 #include <ctime>
+#include <limits>
 #include <stdexcept>
 #include <cassert>
 
@@ -32,7 +33,7 @@ void Signature::serialize(Data& os) const noexcept {
     os.insert(os.end(), data.begin(), data.end());
 }
 
-std::string Signature::string() const noexcept {
+std::string Signature::string() const {
     const auto& prefix = sigPrefixForType(type);
     const auto& subPrefix = type == Type::ModernR1 ? Modern::R1::prefix : Modern::K1::prefix;
 
@@ -70,6 +71,10 @@ json Extension::serialize() const noexcept {
 
 Transaction::Transaction(const Data& referenceBlockId, int32_t referenceBlockTime) {
     setReferenceBlock(referenceBlockId);
+    // Signed int32 overflow is undefined behaviour, so reject a time too close to its maximum.
+    if (referenceBlockTime > std::numeric_limits<int32_t>::max() - Transaction::ExpirySeconds) {
+        throw std::invalid_argument("Invalid Reference Block Time!");
+    }
     expiration = referenceBlockTime + Transaction::ExpirySeconds;
 }
 

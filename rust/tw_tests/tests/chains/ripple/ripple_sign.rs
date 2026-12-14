@@ -127,7 +127,6 @@ fn test_ripple_sign_trust_set() {
             value: "10".into(),
             issuer: "rf1BiGeXwwQoi8Z2ueFYTEXSwuJYfV2Jpn".into(),
         }),
-        ..Proto::OperationTrustSet::default()
     };
     let input = Proto::SigningInput {
         fee: 10,
@@ -162,7 +161,6 @@ fn test_ripple_sign_trust_set_with_currency_amount() {
             value: "1000000000".into(),
             issuer: "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De".into(),
         }),
-        ..Proto::OperationTrustSet::default()
     };
     let input = Proto::SigningInput {
         fee: 500,
@@ -294,6 +292,42 @@ fn test_ripple_sign_token_payment_with_currency_amount() {
 }
 
 #[test]
+fn test_ripple_sign_token_payment_out_of_range_exponent_fails() {
+    let private_key = "574e99f7946cfa2a6ca9368ca72fd37e42583cddb9ecc746aa4cb194ef4b2480"
+        .decode_hex()
+        .unwrap();
+
+    for value in ["1e-4294967294", "100e-4294967296", "1e4294967296"] {
+        let token_payment = Proto::OperationPayment {
+            amount_oneof: AmountType::currency_amount(Proto::CurrencyAmount {
+                currency: "524C555344000000000000000000000000000000".into(),
+                value: value.into(),
+                issuer: "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De".into(),
+            }),
+            destination: "r4oPb529jpRA1tVTDARmBuZPYB2CJjKFac".into(),
+            ..Proto::OperationPayment::default()
+        };
+        let input = Proto::SigningInput {
+            fee: 12,
+            sequence: 93_674_951,
+            last_ledger_sequence: 187_349_950,
+            account: "rDgEGKXWkHHr1HYq2ETnNAs9MdV4R8Gyt".into(),
+            private_key: private_key.clone().into(),
+            operation_oneof: OperationType::op_payment(token_payment),
+            ..Proto::SigningInput::default()
+        };
+
+        let mut signer = AnySignerHelper::<Proto::SigningOutput>::default();
+        let output = signer.sign(CoinType::XRP, input);
+        assert_eq!(
+            output.error,
+            SigningError::Error_invalid_requested_token_amount,
+            "{value}"
+        );
+    }
+}
+
+#[test]
 fn test_ripple_sign_escrow_create_0() {
     let private_key = "a3cf20a85b25be4c955f0814718cc7a02eae9195159bd72ede5dd5c4e60d22c4"
         .decode_hex()
@@ -412,7 +446,6 @@ fn test_ripple_sign_escrow_create_with_condition_0() {
         finish_after: 0,
         condition: "a0258020c26add2db64dd6d5700a5e2721c1e908d599901627b8dc82f25b3e035ec4004b810120"
             .into(),
-        ..Proto::OperationEscrowCreate::default()
     };
     let input = Proto::SigningInput {
         fee: 12,
@@ -449,7 +482,6 @@ fn test_ripple_sign_escrow_create_with_condition_1() {
         finish_after: 0,
         condition: "a0258020b3dda5c580919ce0fd6acdf013c337461951946e54b41446467961568cdd9e7b810120"
             .into(),
-        ..Proto::OperationEscrowCreate::default()
     };
     let input = Proto::SigningInput {
         fee: 12,
@@ -486,7 +518,6 @@ fn test_ripple_sign_escrow_create_with_condition_2() {
         finish_after: 0,
         condition: "a0258020ffecf1ae6182f10efebe0c0896cd6b044df7b27d33b05030033ef63d47e2b250810120"
             .into(),
-        ..Proto::OperationEscrowCreate::default()
     };
     let input = Proto::SigningInput {
         fee: 12,
@@ -584,7 +615,6 @@ fn test_ripple_sign_escrow_finish_with_condition_0() {
             .into(),
         fulfillment: "a02280205d729ac237c4c7976403817b6409be7190efbfad49af2cf974b9582a854e8794"
             .into(),
-        ..Proto::OperationEscrowFinish::default()
     };
     let input = Proto::SigningInput {
         fee: 423,
@@ -620,7 +650,6 @@ fn test_ripple_sign_escrow_finish_with_condition_1() {
             .into(),
         fulfillment: "a022802049b9ab20ca85b55d0c12b948ec7c524f843c77be1ef1561a42b7167dce174b7a"
             .into(),
-        ..Proto::OperationEscrowFinish::default()
     };
     let input = Proto::SigningInput {
         fee: 423,
@@ -815,7 +844,6 @@ fn x_addr_payment_input(
         amount_oneof: AmountType::amount(10),
         destination: destination.to_string().into(),
         destination_tag,
-        ..Proto::OperationPayment::default()
     };
     Proto::SigningInput {
         fee: 10,

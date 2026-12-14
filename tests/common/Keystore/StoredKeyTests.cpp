@@ -37,7 +37,7 @@ const std::string testDataPath(const char* subpath) {
 TEST(StoredKey, CreateWithMnemonic) {
     auto key = StoredKey::createWithMnemonic("name", gPassword, gMnemonic, TWStoredKeyEncryptionLevelDefault);
     EXPECT_EQ(key.type, StoredKeyType::mnemonicPhrase);
-    const Data& mnemo2Data = key.payload.decrypt(gPassword);
+    const Data mnemo2Data = key.payload.decrypt(gPassword).get();
     EXPECT_EQ(string(mnemo2Data.begin(), mnemo2Data.end()), string(gMnemonic));
     EXPECT_EQ(key.accounts.size(), 0ul);
     EXPECT_EQ(key.wallet(gPassword).getMnemonic(), string(gMnemonic));
@@ -64,7 +64,7 @@ TEST(StoredKey, CreateWithMnemonicRandom) {
     const auto key = StoredKey::createWithMnemonicRandom("name", gPassword, TWStoredKeyEncryptionLevelDefault);
     EXPECT_EQ(key.type, StoredKeyType::mnemonicPhrase);
     // random mnemonic: check only length and validity
-    const Data& mnemo2Data = key.payload.decrypt(gPassword);
+    const Data mnemo2Data = key.payload.decrypt(gPassword).get();
     EXPECT_TRUE(mnemo2Data.size() >= 36);
     EXPECT_TRUE(Mnemonic::isValid(string(mnemo2Data.begin(), mnemo2Data.end())));
     EXPECT_EQ(key.accounts.size(), 0ul);
@@ -74,7 +74,7 @@ TEST(StoredKey, CreateWithMnemonicAddDefaultAddress) {
     auto key = StoredKey::createWithMnemonicAddDefaultAddress("name", gPassword, gMnemonic, coinTypeBc);
     EXPECT_EQ(key.type, StoredKeyType::mnemonicPhrase);
 
-    const Data& mnemo2Data = key.payload.decrypt(gPassword);
+    const Data mnemo2Data = key.payload.decrypt(gPassword).get();
 
     EXPECT_EQ(string(mnemo2Data.begin(), mnemo2Data.end()), string(gMnemonic));
     EXPECT_EQ(key.accounts.size(), 1ul);
@@ -90,7 +90,7 @@ TEST(StoredKey, CreateWithMnemonicAddDefaultAddressAes192Ctr) {
     EXPECT_EQ(key.type, StoredKeyType::mnemonicPhrase);
     auto header = key.payload;
     EXPECT_EQ(header.params.cipher(), "aes-192-ctr");
-    const Data& mnemo2Data = key.payload.decrypt(gPassword);
+    const Data mnemo2Data = key.payload.decrypt(gPassword).get();
 
     EXPECT_EQ(string(mnemo2Data.begin(), mnemo2Data.end()), string(gMnemonic));
     EXPECT_EQ(key.accounts.size(), 1ul);
@@ -106,7 +106,7 @@ TEST(StoredKey, CreateWithMnemonicAddDefaultAddressAes256Ctr) {
     EXPECT_EQ(key.type, StoredKeyType::mnemonicPhrase);
     auto header = key.payload;
     EXPECT_EQ(header.params.cipher(), "aes-256-ctr");
-    const Data& mnemo2Data = key.payload.decrypt(gPassword);
+    const Data mnemo2Data = key.payload.decrypt(gPassword).get();
 
     EXPECT_EQ(string(mnemo2Data.begin(), mnemo2Data.end()), string(gMnemonic));
     EXPECT_EQ(key.accounts.size(), 1ul);
@@ -351,7 +351,7 @@ TEST(StoredKey, LoadLegacyPrivateKey) {
     EXPECT_EQ(key.type, StoredKeyType::privateKey);
     EXPECT_EQ(key.id, "3051ca7d-3d36-4a4a-acc2-09e9083732b0");
     EXPECT_EQ(key.accounts[0].coin, TWCoinTypeEthereum);
-    EXPECT_EQ(hex(key.payload.decrypt(TW::data("testpassword"))), "7a28b5ba57c53603b0b07b56bba752f7784bf506fa95edc395f5cf6c7514fe9d");
+    EXPECT_EQ(hex(key.payload.decrypt(TW::data("testpassword")).get()), "7a28b5ba57c53603b0b07b56bba752f7784bf506fa95edc395f5cf6c7514fe9d");
 }
 
 TEST(StoredKey, LoadLivepeerKey) {
@@ -359,7 +359,7 @@ TEST(StoredKey, LoadLivepeerKey) {
     EXPECT_EQ(key.type, StoredKeyType::privateKey);
     EXPECT_EQ(key.id, "70ea3601-ee21-4e94-a7e4-66255a987d22");
     EXPECT_EQ(key.accounts[0].coin, TWCoinTypeEthereum);
-    EXPECT_EQ(hex(key.payload.decrypt(TW::data("Radchenko"))), "09b4379d9a41a71d94ee36357bccb4d77b45e7fd9307e2c0f673dd54c0558c73");
+    EXPECT_EQ(hex(key.payload.decrypt(TW::data("Radchenko")).get()), "09b4379d9a41a71d94ee36357bccb4d77b45e7fd9307e2c0f673dd54c0558c73");
 }
 
 TEST(StoredKey, LoadPBKDF2Key) {
@@ -373,7 +373,7 @@ TEST(StoredKey, LoadPBKDF2Key) {
     EXPECT_EQ(std::get<PBKDF2Parameters>(payload.params.kdfParams).iterations, 262144ul);
     EXPECT_EQ(hex(std::get<PBKDF2Parameters>(payload.params.kdfParams).salt), "ae3cd4e7013836a3df6bd7241b12db061dbe2c6785853cce422d148a624ce0bd");
 
-    EXPECT_EQ(hex(payload.decrypt(TW::data("testpassword"))), "7a28b5ba57c53603b0b07b56bba752f7784bf506fa95edc395f5cf6c7514fe9d");
+    EXPECT_EQ(hex(payload.decrypt(TW::data("testpassword")).get()), "7a28b5ba57c53603b0b07b56bba752f7784bf506fa95edc395f5cf6c7514fe9d");
 
     auto j = std::get<PBKDF2Parameters>(payload.params.kdfParams).json();
     auto expected = R"|({"c":262144,"dklen":32,"salt":"ae3cd4e7013836a3df6bd7241b12db061dbe2c6785853cce422d148a624ce0bd"})|";
@@ -390,7 +390,7 @@ TEST(StoredKey, LoadLegacyMnemonic) {
     EXPECT_EQ(key.type, StoredKeyType::mnemonicPhrase);
     EXPECT_EQ(key.id, "629aad29-0b22-488e-a0e7-b4219d4f311c");
 
-    const auto data = key.payload.decrypt(gPassword);
+    const Data data = key.payload.decrypt(gPassword).get();
     const auto mnemonic = string(reinterpret_cast<const char*>(data.data()));
     EXPECT_EQ(mnemonic, "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn back");
 
@@ -408,7 +408,7 @@ TEST(StoredKey, LoadFromWeb3j) {
     EXPECT_EQ(key.type, StoredKeyType::privateKey);
     EXPECT_EQ(key.id, "86066d8c-8dba-4d81-afd4-934e2a2b72a2");
     const auto password = parse_hex("2d6eefbfbd4622efbfbdefbfbd516718efbfbdefbfbdefbfbdefbfbd59efbfbd30efbfbdefbfbd3a4348efbfbd2aefbfbdefbfbd49efbfbd27efbfbd0638efbfbdefbfbdefbfbd4cefbfbd6befbfbdefbfbd6defbfbdefbfbd63efbfbd5aefbfbd61262b70efbfbdefbfbdefbfbdefbfbdefbfbdc7aa373163417cefbfbdefbfbdefbfbd44efbfbdefbfbd1d10efbfbdefbfbdefbfbd61dc9e5b124befbfbd11efbfbdefbfbd2fefbfbdefbfbd3d7c574868efbfbdefbfbdefbfbd37043b7b5c1a436471592f02efbfbd18efbfbdefbfbd2befbfbdefbfbd7218efbfbd6a68efbfbdcb8e5f3328773ec48174efbfbd67efbfbdefbfbdefbfbdefbfbdefbfbd2a31efbfbd7f60efbfbdd884efbfbd57efbfbd25efbfbd590459efbfbd37efbfbd2bdca20fefbfbdefbfbdefbfbdefbfbd39450113efbfbdefbfbdefbfbd454671efbfbdefbfbdd49fefbfbd47efbfbdefbfbdefbfbdefbfbd00efbfbdefbfbdefbfbdefbfbd05203f4c17712defbfbd7bd1bbdc967902efbfbdc98a77efbfbd707a36efbfbd12efbfbdefbfbd57c78cefbfbdefbfbdefbfbd10efbfbdefbfbdefbfbde1a1bb08efbfbdefbfbd26efbfbdefbfbd58efbfbdefbfbdc4b1efbfbd295fefbfbd0eefbfbdefbfbdefbfbd0e6eefbfbd");
-    const auto data = key.payload.decrypt(password);
+    const Data data = key.payload.decrypt(password).get();
     EXPECT_EQ(hex(data), "043c5429c7872502531708ec0d821c711691402caf37ef7ba78a8c506f10653b");
 }
 
@@ -460,7 +460,7 @@ TEST(StoredKey, EmptyAccounts) {
 
 TEST(StoredKey, Decrypt) {
     const auto key = StoredKey::load(testDataPath("key.json"));
-    const auto privateKey = key.payload.decrypt(TW::data("testpassword"));
+    const Data privateKey = key.payload.decrypt(TW::data("testpassword")).get();
 
     EXPECT_EQ(hex(privateKey), "7a28b5ba57c53603b0b07b56bba752f7784bf506fa95edc395f5cf6c7514fe9d");
 }
@@ -468,7 +468,7 @@ TEST(StoredKey, Decrypt) {
 TEST(StoredKey, CreateWallet) {
     const auto privateKey = parse_hex("3a1076bf45ab87712ad64ccb3b10217737f7faacbf2872e88fdd9a537d8fe266");
     const auto key = StoredKey::createWithPrivateKey("name", gPassword, privateKey);
-    const auto decrypted = key.payload.decrypt(gPassword);
+    const Data decrypted = key.payload.decrypt(gPassword).get();
 
     EXPECT_EQ(hex(decrypted), hex(privateKey));
 }
@@ -573,7 +573,7 @@ TEST(StoredKey, FixScryptWithEmptySaltAes256Ctr) {
     EXPECT_NE(jsonAfter["crypto"]["cipherparams"]["iv"].get<std::string>(), ivBefore);
 
     // The mnemonic must still be recoverable after re-encryption.
-    const Data& decrypted = key.payload.decrypt(gPassword);
+    const Data decrypted = key.payload.decrypt(gPassword).get();
     EXPECT_EQ(string(decrypted.begin(), decrypted.end()), string(gMnemonic));
 }
 
@@ -647,18 +647,18 @@ TEST(StoredKey, FixScryptWithEmptySaltWithEncodedPrivateKey) {
     EXPECT_NE(jsonAfter["encodedCrypto"]["cipherparams"]["iv"].get<std::string>(), encIvBefore);
 
     // Both payloads must decrypt to the same private key after re-encryption.
-    const Data& decryptedKey = key.payload.decrypt(gPassword);
+    const Data decryptedKey = key.payload.decrypt(gPassword).get();
     EXPECT_EQ(hex(decryptedKey), privateKeyHex);
 
     ASSERT_TRUE(key.encodedPayload.has_value());
-    const Data& decryptedEncoded = key.encodedPayload->decrypt(gPassword);
+    const Data decryptedEncoded = key.encodedPayload->decrypt(gPassword).get();
     EXPECT_EQ(string(decryptedEncoded.begin(), decryptedEncoded.end()), privateKeyHex);
 }
 
 TEST(StoredKey, FixScryptWithValidParams) {
     auto key = StoredKey::load(testDataPath("legacy-mnemonic.json"));
 
-    const Data& dataBefore = key.payload.decrypt(gPassword);
+    const Data dataBefore = key.payload.decrypt(gPassword).get();
     const auto mnemonicBefore = string(dataBefore.begin(), dataBefore.end());
 
     const auto jsonBefore = key.json();
@@ -669,7 +669,7 @@ TEST(StoredKey, FixScryptWithValidParams) {
     EXPECT_EQ(key.json(), jsonBefore);
 
     // The mnemonic must still decrypt to the same value.
-    const Data& dataAfter = key.payload.decrypt(gPassword);
+    const Data dataAfter = key.payload.decrypt(gPassword).get();
     const auto mnemonicAfter = string(dataAfter.begin(), dataAfter.end());
     EXPECT_EQ(mnemonicAfter, mnemonicBefore);
 }
@@ -688,7 +688,7 @@ TEST(StoredKey, FixPBKDF2WithEmptySalt) {
     EXPECT_EQ(jsonBefore["crypto"]["kdfparams"]["salt"].get<std::string>(), "");
     EXPECT_EQ(jsonBefore["crypto"]["ciphertext"].get<std::string>(), "dc6ea8644326bd86f1cbc102578b44e7645a66a1eb700334e9a819df05ee26ac410be4a9e3fd2f151849555da9b23bcc3b598e62dab23d2e8d431d29a9a4eefbb7d500c14497b67a9577e4f7");
 
-    const Data& dataBefore = key.payload.decrypt(gPassword);
+    const Data dataBefore = key.payload.decrypt(gPassword).get();
     const auto mnemonicBefore = string(dataBefore.begin(), dataBefore.end());
 
     // fixEncryption is a no-op for PBKDF2 — re-encryption is not supported.
@@ -697,7 +697,7 @@ TEST(StoredKey, FixPBKDF2WithEmptySalt) {
     // The full JSON representation must be identical — no field may have changed.
     EXPECT_EQ(key.json(), jsonBefore);
 
-    const Data& dataAfter = key.payload.decrypt(gPassword);
+    const Data dataAfter = key.payload.decrypt(gPassword).get();
     const auto mnemonicAfter = string(dataAfter.begin(), dataAfter.end());
     EXPECT_EQ(mnemonicAfter, mnemonicBefore);
 }
@@ -753,7 +753,7 @@ TEST(StoredKey, EtherWalletAddressNo0x) {
 TEST(StoredKey, CreateMinimalEncryptionParameters) {
     const auto key = StoredKey::createWithMnemonic("name", gPassword, gMnemonic, TWStoredKeyEncryptionLevelMinimal);
     EXPECT_EQ(key.type, StoredKeyType::mnemonicPhrase);
-    const Data& mnemo2Data = key.payload.decrypt(gPassword);
+    const Data mnemo2Data = key.payload.decrypt(gPassword).get();
     EXPECT_EQ(string(mnemo2Data.begin(), mnemo2Data.end()), string(gMnemonic));
     EXPECT_EQ(key.accounts.size(), 0ul);
     EXPECT_EQ(key.wallet(gPassword).getMnemonic(), string(gMnemonic));
@@ -772,7 +772,7 @@ TEST(StoredKey, CreateMinimalEncryptionParameters) {
 TEST(StoredKey, CreateWeakEncryptionParameters) {
     const auto key = StoredKey::createWithMnemonic("name", gPassword, gMnemonic, TWStoredKeyEncryptionLevelWeak);
     EXPECT_EQ(key.type, StoredKeyType::mnemonicPhrase);
-    const Data& mnemo2Data = key.payload.decrypt(gPassword);
+    const Data mnemo2Data = key.payload.decrypt(gPassword).get();
     EXPECT_EQ(string(mnemo2Data.begin(), mnemo2Data.end()), string(gMnemonic));
     EXPECT_EQ(key.accounts.size(), 0ul);
     EXPECT_EQ(key.wallet(gPassword).getMnemonic(), string(gMnemonic));
@@ -791,7 +791,7 @@ TEST(StoredKey, CreateWeakEncryptionParameters) {
 TEST(StoredKey, CreateStandardEncryptionParameters) {
     const auto key = StoredKey::createWithMnemonic("name", gPassword, gMnemonic, TWStoredKeyEncryptionLevelStandard);
     EXPECT_EQ(key.type, StoredKeyType::mnemonicPhrase);
-    const Data& mnemo2Data = key.payload.decrypt(gPassword);
+    const Data mnemo2Data = key.payload.decrypt(gPassword).get();
     EXPECT_EQ(string(mnemo2Data.begin(), mnemo2Data.end()), string(gMnemonic));
     EXPECT_EQ(key.accounts.size(), 0ul);
     EXPECT_EQ(key.wallet(gPassword).getMnemonic(), string(gMnemonic));
@@ -820,7 +820,7 @@ TEST(StoredKey, CreateEncryptionParametersRandomSalt) {
 TEST(StoredKey, CreateMultiAccounts) { // Multiple accounts from the same wallet
     auto key = StoredKey::createWithMnemonic("name", gPassword, gMnemonic, TWStoredKeyEncryptionLevelDefault);
     EXPECT_EQ(key.type, StoredKeyType::mnemonicPhrase);
-    const Data& mnemo2Data = key.payload.decrypt(gPassword);
+    const Data mnemo2Data = key.payload.decrypt(gPassword).get();
     EXPECT_EQ(string(mnemo2Data.begin(), mnemo2Data.end()), string(gMnemonic));
     EXPECT_EQ(key.wallet(gPassword).getMnemonic(), string(gMnemonic));
     EXPECT_EQ(key.accounts.size(), 0ul);
@@ -955,12 +955,12 @@ TEST(StoredKey, CreateWithEncodedPrivateKeyAddDefaultAddress) {
     EXPECT_EQ(key.accounts[0].address, "bc1q375sq4kl2nv0mlmup3vm8znn4eqwu7mt6hkwhr");
 
     // Verify that the raw private key bytes can be decrypted from `payload`
-    const Data& decryptedKey = key.payload.decrypt(gPassword);
+    const Data decryptedKey = key.payload.decrypt(gPassword).get();
     EXPECT_EQ(hex(decryptedKey), privateKeyHex);
 
     // Verify that the encoded private key string can be decrypted from `encodedPayload`
     ASSERT_TRUE(key.encodedPayload.has_value());
-    const Data& decryptedEncoded = key.encodedPayload->decrypt(gPassword);
+    const Data decryptedEncoded = key.encodedPayload->decrypt(gPassword).get();
     EXPECT_EQ(string(decryptedEncoded.begin(), decryptedEncoded.end()), privateKeyHex);
 
     // Validate the JSON structure
@@ -1017,7 +1017,7 @@ TEST(StoredKey, LoadScryptWithEmptySalt) {
     EXPECT_EQ(key.type, StoredKeyType::mnemonicPhrase);
 
     // Decrypt mnemonic
-    const Data& mnemo2Data = key.payload.decrypt(gPassword);
+    const Data mnemo2Data = key.payload.decrypt(gPassword).get();
     EXPECT_EQ(string(mnemo2Data.begin(), mnemo2Data.end()), string(gMnemonic));
 
     // JSON representation
@@ -1038,7 +1038,7 @@ TEST(StoredKey, LoadScryptWithoutSalt) {
     EXPECT_EQ(key.type, StoredKeyType::mnemonicPhrase);
 
     // Decrypt mnemonic
-    const Data& mnemo2Data = key.payload.decrypt(gPassword);
+    const Data mnemo2Data = key.payload.decrypt(gPassword).get();
     EXPECT_EQ(string(mnemo2Data.begin(), mnemo2Data.end()), string(gMnemonic));
 
     // JSON representation
@@ -1064,7 +1064,7 @@ TEST(StoredKey, BackwardCompatibility) {
         const auto key = StoredKey::load(entry.path().string());
         ASSERT_EQ(key.type, StoredKeyType::mnemonicPhrase);
 
-        const Data& decrypted = key.payload.decrypt(gPassword);
+        const Data decrypted = key.payload.decrypt(gPassword).get();
         EXPECT_EQ(string(decrypted.begin(), decrypted.end()), string(gMnemonic));
     }
 }
@@ -1122,6 +1122,363 @@ TEST(StoredKey, ParseMissingFields) {
         auto j = baseJson;
         j["crypto"].erase("mac");
         EXPECT_THROW(StoredKey::createWithJson(j), std::invalid_argument);
+    }
+}
+
+
+namespace {
+
+std::optional<ScryptValidationError> validationErrorOf(uint32_t n, uint32_t r, uint32_t p) {
+    ScryptParameters params; // random salt, dklen 32
+    params.n = n;
+    params.r = r;
+    params.p = p;
+    return params.validate();
+}
+
+void expectValidationError(uint32_t n, uint32_t r, uint32_t p, ScryptValidationError expected) {
+    const auto err = validationErrorOf(n, r, p);
+    ASSERT_TRUE(err.has_value()) << "n=" << n << " r=" << r << " p=" << p << " unexpectedly valid";
+    EXPECT_EQ(static_cast<int>(*err), static_cast<int>(expected)) << "got: " << toString(*err);
+}
+
+} // namespace
+
+TEST(StoredKey, ValidateLogNAgainstR) {
+    // RFC 7914 requires log2(n) < 16r. Legacy geth-style wallets (N=262144, r=1 → log2(n)=18) violate
+    // it, so the bound is relaxed to 19r, mirroring tw_crypto's Rust scrypt (#4463), which the C++
+    // keystore never reaches because it calls trezor-crypto directly.
+    EXPECT_FALSE(validationErrorOf(1u << 18, 1, 8).has_value()); // the legacy shape: 18 < 19
+    expectValidationError(1u << 19, 1, 8, ScryptValidationError::invalidCostFactorForR); // 19 >= 19
+    expectValidationError(1u << 20, 1, 1, ScryptValidationError::invalidCostFactorForR);
+    // At r=8 the bound is 152 and never binds; memory binds first (see ValidateScryptMemoryCap).
+
+    // The four fixtures that carry the legacy shape must keep loading.
+    for (const char* fixture : {"key.json", "key_bitcoin.json", "empty-accounts.json", "legacy-private-key.json"}) {
+        SCOPED_TRACE(fixture);
+        EXPECT_NO_THROW(StoredKey::load(testDataPath(fixture)));
+    }
+    EXPECT_EQ(toString(ScryptValidationError::invalidCostFactorForR),
+              "Cost factor n is too large for block size r (log2(n) must be less than 19 * r)");
+}
+
+TEST(StoredKey, ValidateScryptMemoryCap) {
+    // scrypt allocates V = 128*r*N, B = 128*r*p and XY = 256*r + 64; the cap is on the total.
+    // Standard preset (N=262144, r=8, p=1) is 256 MiB and must pass; livepeer.json is exactly that.
+    EXPECT_FALSE(validationErrorOf(1u << 18, 8, 1).has_value());
+    EXPECT_NO_THROW(StoredKey::load(testDataPath("livepeer.json")));
+
+    // N axis: previously admitted by the overflow check alone, at 2 GiB.
+    expectValidationError(1u << 21, 8, 1, ScryptValidationError::scryptMemoryTooLarge);
+    // 2^19 at r=8 is exactly 512 MiB in V; with B and XY it is just over the cap.
+    expectValidationError(1u << 19, 8, 1, ScryptValidationError::scryptMemoryTooLarge);
+    // p axis: passes every other check with a 256-byte V while B alone is 4 GiB. This is the
+    // regression test for capping V alone, which would have let it through.
+    expectValidationError(2, 1, 33554431, ScryptValidationError::scryptMemoryTooLarge);
+
+    EXPECT_EQ(toString(ScryptValidationError::scryptMemoryTooLarge),
+              "Parameters would require too much scrypt memory (V + B + XY exceeds the limit)");
+}
+
+TEST(StoredKey, ValidateScryptWorkCap) {
+    // CPU time is proportional to n * r * p; the memory cap does not bound it because p multiplies
+    // the work while adding only 128*r bytes each. Cap: 16x the Standard preset (2^21 -> 2^25).
+    EXPECT_EQ(ScryptParameters::maxScryptWork, 1ULL << 25);
+    EXPECT_FALSE(validationErrorOf(1u << 18, 8, 1).has_value()); // Standard, 2^21
+    EXPECT_FALSE(validationErrorOf(1u << 18, 1, 8).has_value()); // legacy geth shape, also 2^21
+
+    // Boundary on the p axis (the N axis at r=8 hits the memory cap first): exactly 2^25 passes,
+    // one more p is rejected. Both are ~256 MiB, so memory is not what decides here.
+    EXPECT_FALSE(validationErrorOf(1u << 18, 8, 16).has_value());
+    expectValidationError(1u << 18, 8, 17, ScryptValidationError::scryptWorkTooLarge);
+
+    // The case from review: passes 19r, passes the memory cap at ~508 MiB, ~500,000x Standard.
+    expectValidationError(1u << 18, 1, 3900000, ScryptValidationError::scryptWorkTooLarge);
+    // And the p-heavy shape just under the memory cap: ~1,000,000x Standard.
+    expectValidationError(1u << 20, 2, 1048573, ScryptValidationError::scryptWorkTooLarge);
+
+    EXPECT_EQ(toString(ScryptValidationError::scryptWorkTooLarge),
+              "Parameters would require too much CPU time (n * r * p exceeds the limit)");
+}
+
+TEST(StoredKey, ParseRejectsExcessiveScryptParams) {
+    // The same bounds, reached through the JSON import path.
+    const auto baseJson = StoredKey::load(testDataPath("scrypt-empty-salt.json")).json();
+    struct Params { uint32_t n, r, p; const char* why; };
+    for (const auto& c : {Params{1u << 19, 1, 8, "log2(n) >= 19r"},
+                          Params{1u << 21, 8, 1, "2 GiB via N"},
+                          Params{2, 1, 33554431, "4 GiB via p"},
+                          Params{1u << 18, 1, 3900000, "~500,000x Standard CPU, under the memory cap"}}) {
+        SCOPED_TRACE(c.why);
+        auto j = baseJson;
+        j["crypto"]["kdfparams"]["n"] = c.n;
+        j["crypto"]["kdfparams"]["r"] = c.r;
+        j["crypto"]["kdfparams"]["p"] = c.p;
+        EXPECT_THROW(StoredKey::createWithJson(j), std::invalid_argument);
+    }
+    EXPECT_NO_THROW(StoredKey::createWithJson(baseJson));
+}
+
+TEST(StoredKey, EncryptRejectsNonDefaultDkLen) {
+    // `ScryptParameters::desiredKeyLength` is a public field, so it can hold a value that never
+    // passed `validate()`. The encrypting constructor used to size `derivedKey` from it and then
+    // hand the buffer to the AES key schedule and `computeMAC`, both of which read fixed offsets of
+    // up to 32 bytes. Anything but 32 must be refused before the allocation. On the unfixed code
+    // this loop is a heap-buffer-overflow under ASAN (and a null read for dkLen == 0).
+    const auto plaintext = TW::data(string("secret"));
+    const vector<TWStoredKeyEncryption> ciphers = {
+        TWStoredKeyEncryptionAes128Ctr, TWStoredKeyEncryptionAes192Ctr, TWStoredKeyEncryptionAes256Ctr};
+    // Includes lengths that would NOT overflow for a given cipher (16 for aes-128, 24 for aes-192)
+    // and lengths above 32, to pin the rule as "exactly 32", not merely "at least keylen".
+    const vector<size_t> badLengths = {0, 1, 15, 16, 24, 31, 33, 64};
+
+    for (const auto cipher : ciphers) {
+        const auto cipherParams = AESParameters::AESParametersFromEncryption(cipher);
+        for (const auto dkLen : badLengths) {
+            SCOPED_TRACE("cipher=" + to_string(static_cast<int>(cipher)) + " dkLen=" + to_string(dkLen));
+            auto scryptParams = ScryptParameters::minimal();
+            scryptParams.desiredKeyLength = dkLen; // bypasses validate()
+            EXPECT_THROW({ EncryptedPayload p(gPassword, plaintext, cipherParams, scryptParams); },
+                         std::invalid_argument);
+        }
+
+        // The default length is still accepted and round-trips.
+        const auto payload = EncryptedPayload(gPassword, plaintext, cipherParams, ScryptParameters::minimal());
+        EXPECT_EQ(payload.decrypt(gPassword).get(), plaintext);
+    }
+}
+
+TEST(StoredKey, FixEncryptionRejectsNonDefaultDkLen) {
+    // End-to-end regression for the reported path: a keystore with a short salt whose scrypt params
+    // carry `dklen: 1`, passed to `fixEncryption`. The field is set on the loaded key rather than in
+    // the JSON, since parse-time validation rejects such a file outright; this way the test still
+    // exercises shouldFix() -> regenerateWithRecommendedParams() -> the guarded constructor.
+    // `decrypt()` never reads `dklen`, so the MAC stays valid and the payload decryptable;
+    // `shouldFix()` triggers on the short salt and re-encryption reaches the guarded constructor.
+    // On the unfixed code this is the out-of-bounds read; now it must throw, and the two-phase
+    // `fixEncryption` must leave the original payload untouched.
+    auto key = StoredKey::load(testDataPath("scrypt-empty-salt.json"));
+    std::get<ScryptParameters>(key.payload.params.kdfParams).desiredKeyLength = 1;
+    ASSERT_TRUE(key.payload.params.shouldFix());
+    ASSERT_NO_THROW(key.payload.decrypt(gPassword)); // MAC still valid: decrypt ignores dklen
+    const auto jsonBefore = key.json();
+
+    EXPECT_THROW(key.fixEncryption(gPassword), std::invalid_argument);
+    EXPECT_EQ(key.json(), jsonBefore);
+}
+
+TEST(StoredKey, EncryptRejectsInvalidScryptParams) {
+    // The constructor re-runs `validate()` on the (public, hence mutable) scrypt fields, so a bad
+    // `n`, `r` or `p` is reported as an invalid argument and never reaches scrypt(), where the same
+    // failure would be indistinguishable from an allocation failure.
+    const auto plaintext = TW::data(string("secret"));
+    const auto cipherParams = AESParameters::AESParametersFromEncryption(TWStoredKeyEncryptionAes128Ctr);
+
+    const auto expectInvalid = [&](const char* what, const ScryptParameters& params) {
+        SCOPED_TRACE(what);
+        EXPECT_THROW({ EncryptedPayload p(gPassword, plaintext, cipherParams, params); }, std::invalid_argument);
+    };
+
+    auto params = ScryptParameters::minimal();
+    params.n = 3;
+    expectInvalid("n not a power of two", params);
+
+    params = ScryptParameters::minimal();
+    params.n = 1;
+    expectInvalid("n below 2", params);
+
+    params = ScryptParameters::minimal();
+    params.p = 0;
+    expectInvalid("p == 0", params);
+
+    params = ScryptParameters::minimal();
+    params.r = 0;
+    expectInvalid("r == 0", params);
+
+    params = ScryptParameters::minimal();
+    params.r = 1u << 15;
+    params.p = 1u << 15;
+    expectInvalid("r * p >= 2^30", params);
+
+    // Unmodified presets still pass.
+    EXPECT_NO_THROW({ EncryptedPayload p(gPassword, plaintext, cipherParams, ScryptParameters::minimal()); });
+}
+
+TEST(StoredKey, DecryptReportsDerivationFailure) {
+    // `decrypt()` checks scrypt()'s return value. Force a failure through the public field with a
+    // cost factor scrypt rejects (EINVAL) on an otherwise valid key. Before the check, the all-zero
+    // derived key failed the MAC comparison and the failure was reported as a wrong password.
+    auto key = StoredKey::load(testDataPath("scrypt-empty-salt.json"));
+    ASSERT_NO_THROW(key.payload.decrypt(gPassword));
+    std::get<ScryptParameters>(key.payload.params.kdfParams).n = 3;
+    try {
+        key.payload.decrypt(gPassword);
+        FAIL() << "Missing expected DecryptionError::derivationFailed";
+    } catch (const DecryptionError& error) {
+        EXPECT_EQ(error, DecryptionError::derivationFailed);
+    }
+}
+
+TEST(StoredKey, ScryptParametersCtorRejectsZeroRAndP) {
+    // `validate()` divides by `p` and by `r` in its overflow check. Zero for either was an integer
+    // division by zero (SIGFPE on x86-64); now it is a validation error raised before that division.
+    // The JSON path is covered by ParseRejectsZeroRAndP; this pins the value constructor.
+    const auto salt = Data(32, 0x01);
+    for (const auto [r, p] : {std::pair<uint32_t, uint32_t>{0, 1}, std::pair<uint32_t, uint32_t>{8, 0}, std::pair<uint32_t, uint32_t>{0, 0}}) {
+        SCOPED_TRACE("r=" + to_string(r) + " p=" + to_string(p));
+        try {
+            ScryptParameters params(salt, ScryptParameters::minimalN, r, p, ScryptParameters::defaultDesiredKeyLength);
+            FAIL() << "Missing expected std::invalid_argument";
+        } catch (const std::invalid_argument& e) {
+            EXPECT_NE(string(e.what()).find("must be greater than 0"), string::npos) << e.what();
+        }
+    }
+}
+
+TEST(StoredKey, ParseRejectsNonDefaultDkLen) {
+    // wallet-core derives exactly 32 bytes on both the encrypt and decrypt paths, so `dklen` is a
+    // format field: anything but 32 is rejected at parse. This closes, at the trust boundary, the
+    // heap OOB read from a short dklen undersizing the derived-key buffer, and the oversized
+    // allocation from a huge one. The fixture is otherwise valid, so dklen is the only reason to
+    // reject. 137438953440 == ((1ULL << 32) - 1) * 32 was the old (inclusive) upper bound.
+    const auto baseJson = StoredKey::load(testDataPath("scrypt-empty-salt.json")).json();
+    ASSERT_EQ(baseJson["crypto"]["kdfparams"]["dklen"], 32);
+
+    for (const auto dkLen : {0ull, 1ull, 16ull, 24ull, 31ull, 33ull, 64ull, 137438953440ull}) {
+        SCOPED_TRACE(dkLen);
+        auto j = baseJson;
+        j["crypto"]["kdfparams"]["dklen"] = dkLen;
+        EXPECT_THROW(StoredKey::createWithJson(j), std::invalid_argument);
+    }
+}
+
+TEST(StoredKey, ParseDkLenNumericForms) {
+    const auto baseJson = StoredKey::load(testDataPath("scrypt-empty-salt.json")).json();
+
+    // Only the integer 32 is accepted, in either nlohmann storage type: `number_unsigned`, which the
+    // parser produces for a non-negative integer in a file, and `number_integer`, which an in-memory
+    // assignment from a signed literal produces.
+    {
+        auto j = baseJson;
+        j["crypto"]["kdfparams"]["dklen"] = 32u;
+        ASSERT_TRUE(j["crypto"]["kdfparams"]["dklen"].is_number_unsigned());
+        EXPECT_NO_THROW(StoredKey::createWithJson(j));
+    }
+    {
+        auto j = baseJson;
+        j["crypto"]["kdfparams"]["dklen"] = 32;
+        ASSERT_FALSE(j["crypto"]["kdfparams"]["dklen"].is_number_unsigned());
+        ASSERT_TRUE(j["crypto"]["kdfparams"]["dklen"].is_number_integer());
+        EXPECT_NO_THROW(StoredKey::createWithJson(j));
+    }
+
+    // Everything else is rejected with std::invalid_argument. `32.0` is a JSON float that nlohmann
+    // silently converted before this change, so it loaded; rejecting it is deliberate — dklen is an
+    // integer field, and accepting floats would mean casting from double. `"32"` was rejected before
+    // too, but via nlohmann::type_error; asserting invalid_argument makes this a real check of the
+    // new guard rather than a no-op.
+    ASSERT_TRUE(nlohmann::json(32.0).is_number_float());
+    const vector<nlohmann::json> rejected = {32.0, 32.7, 1e300, -4, "32", true, nullptr};
+    for (const auto& value : rejected) {
+        SCOPED_TRACE(value.dump());
+        auto j = baseJson;
+        j["crypto"]["kdfparams"]["dklen"] = value;
+        EXPECT_THROW(StoredKey::createWithJson(j), std::invalid_argument);
+    }
+}
+
+TEST(StoredKey, ScryptParametersCtorRejectsNonDefaultDkLen) {
+    // The five-argument constructor runs validate() too; the presets pass 32 and must still work.
+    // It throws std::invalid_argument with the same message as the JSON path, not the bare
+    // ScryptValidationError enum, so a `catch (const std::exception&)` sees it.
+    const auto salt = Data(32, 0x01);
+    EXPECT_NO_THROW({ ScryptParameters p(salt, ScryptParameters::minimalN, ScryptParameters::defaultR, ScryptParameters::minimalP, 32); });
+    for (const std::size_t dkLen : {std::size_t(1), std::size_t(16), std::size_t(64)}) {
+        SCOPED_TRACE(dkLen);
+        try {
+            ScryptParameters p(salt, ScryptParameters::minimalN, ScryptParameters::defaultR, ScryptParameters::minimalP, dkLen);
+            FAIL() << "Missing expected std::invalid_argument";
+        } catch (const std::exception& e) {
+            EXPECT_EQ(string(e.what()), "Invalid scrypt parameters: Desired key length must be 32");
+        }
+    }
+}
+
+
+TEST(StoredKey, ParseNprNumericForms) {
+    // n, p and r must be JSON unsigned integers fitting in uint32_t. Before this change they were
+    // converted implicitly: a float was truncated, a negative wrapped, and a value above UINT32_MAX
+    // was narrowed. The fixture holds n=16384, p=4, r=8; the float form of each valid value is the
+    // key case, since it loaded before and is rejected now by decision.
+    const auto baseJson = StoredKey::load(testDataPath("scrypt-empty-salt.json")).json();
+    const auto& kdf = baseJson["crypto"]["kdfparams"];
+    ASSERT_EQ(kdf["n"], 16384); ASSERT_EQ(kdf["p"], 4); ASSERT_EQ(kdf["r"], 8);
+
+    struct Case { const char* field; nlohmann::json validFloat; };
+    for (const auto& c : {Case{"n", 16384.0}, Case{"p", 4.0}, Case{"r", 8.0}}) {
+        ASSERT_TRUE(c.validFloat.is_number_float());
+        const vector<nlohmann::json> rejected = {c.validFloat, 0.5, -1, "16384", 4294967296ull, true, nullptr};
+        for (const auto& value : rejected) {
+            SCOPED_TRACE(string(c.field) + " = " + value.dump());
+            auto j = baseJson;
+            j["crypto"]["kdfparams"][c.field] = value;
+            EXPECT_THROW(StoredKey::createWithJson(j), std::invalid_argument);
+        }
+        // The valid value assigned from a signed literal is stored as number_integer, not
+        // number_unsigned, and must load like the parsed form.
+        {
+            SCOPED_TRACE(string(c.field) + " as signed-literal storage");
+            auto j = baseJson;
+            j["crypto"]["kdfparams"][c.field] = static_cast<int>(c.validFloat.get<double>());
+            ASSERT_FALSE(j["crypto"]["kdfparams"][c.field].is_number_unsigned());
+            EXPECT_NO_THROW(StoredKey::createWithJson(j));
+        }
+    }
+    // Unchanged fixture still loads, so the rejections above are due to the type/range checks alone.
+    EXPECT_NO_THROW(StoredKey::createWithJson(baseJson));
+}
+
+TEST(StoredKey, ParseRejectsZeroRAndP) {
+    // validate() divides by p and by r in its overflow check. With either at zero that is undefined
+    // behaviour: SIGFPE on x86-64, and on AArch64 a silent 0 that happened to reject via the overflow
+    // branch. Both must now be rejected explicitly, before the division. The message is checked so
+    // this test distinguishes the new zero check from the accidental overflow rejection on ARM.
+    const auto baseJson = StoredKey::load(testDataPath("scrypt-empty-salt.json")).json();
+    for (const char* field : {"p", "r"}) {
+        SCOPED_TRACE(field);
+        auto j = baseJson;
+        // An in-memory `0` literal is stored as number_integer; the parser accepts that storage
+        // type too, so the value reaches validate() and the zero check is the one firing.
+        j["crypto"]["kdfparams"][field] = 0;
+        try {
+            StoredKey::createWithJson(j);
+            FAIL() << "expected std::invalid_argument";
+        } catch (const std::invalid_argument& e) {
+            EXPECT_NE(string(e.what()).find("must be greater than 0"), string::npos) << e.what();
+        }
+    }
+}
+
+TEST(StoredKey, ParsePbkdf2IterationsRange) {
+    // `c` used to be assigned straight into uint32_t after a type check only, so 4294967296 wrapped
+    // to zero iterations. It now goes through the shared range-checked parser, like scrypt's n/p/r.
+    const auto baseJson = StoredKey::load(testDataPath("pbkdf2-empty-salt.json")).json();
+    ASSERT_EQ(baseJson["crypto"]["kdf"], "pbkdf2");
+    ASSERT_EQ(baseJson["crypto"]["kdfparams"]["c"], 262144);
+
+    const vector<nlohmann::json> rejected = {4294967296ull, 262144.0, -1, "262144", true, nullptr};
+    for (const auto& value : rejected) {
+        SCOPED_TRACE(value.dump());
+        auto j = baseJson;
+        j["crypto"]["kdfparams"]["c"] = value;
+        EXPECT_THROW(StoredKey::createWithJson(j), std::invalid_argument);
+    }
+    // Both integer storage types load, and UINT32_MAX is the inclusive upper bound.
+    for (const nlohmann::json value : {nlohmann::json(262144), nlohmann::json(262144u), nlohmann::json(4294967295ull)}) {
+        SCOPED_TRACE(value.dump());
+        auto j = baseJson;
+        j["crypto"]["kdfparams"]["c"] = value;
+        EXPECT_NO_THROW(StoredKey::createWithJson(j));
     }
 }
 

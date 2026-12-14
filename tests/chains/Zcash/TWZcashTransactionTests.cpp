@@ -306,7 +306,7 @@ TEST(TWZcashTransaction, SendToTexAddress) {
     ASSERT_EQ(hex(serialized), "0400008085202f8901f20e21455bc26f644d71b86576796e2fa060bc109142a36c93e99df8d26edad0000000006b483045022100850a98be0d1a432f900bb3c34347d16ea839d4a59de288c17838f1d2ee6ec390022007e5fd53c8c31d75ca6d79b3d2874e6dd8e685e60758874e4884ace9d26eea4501210340643a2a4ea0777ce0b2529be566a3caea5598fef56c44579dadf96b586bed50ffffffff02400d0300000000001976a914ef05a418e5329d8b7348839ace8953494d18672688ac30501b00000000001976a914b1e4e13f836a6e7a33cbb20817a62da829d543e988ac00000000000000000000000000000000000000");
 }
 
-TEST(TWZcashTransaction, BuildRequiresValidBranchId) {
+TEST(TWZcashTransaction, BuildBranchId) {
     auto input = Bitcoin::Proto::SigningInput();
     input.set_hash_type(TWBitcoinSigHashTypeAll);
     input.set_amount(17615);
@@ -328,11 +328,11 @@ TEST(TWZcashTransaction, BuildRequiresValidBranchId) {
     plan.fee = 10000;
     plan.change = 0;
 
-    // There is no default branch id.
+    // An empty branch id defaults to the latest one.
     plan.branchId = Data();
-    auto missing = Zcash::TransactionBuilder::build<Zcash::Transaction>(plan, input);
-    ASSERT_FALSE(missing);
-    EXPECT_EQ(missing.error(), Common::Proto::Error_invalid_params);
+    auto defaulted = Zcash::TransactionBuilder::build<Zcash::Transaction>(plan, input);
+    ASSERT_TRUE(defaulted) << std::to_string(defaulted.error());
+    EXPECT_EQ(defaulted.payload().branchId, Zcash::BlossomBranchID);
 
     // The branch id must be exactly 4 bytes.
     plan.branchId = Data(Zcash::Nu6BranchID.begin(), Zcash::Nu6BranchID.end() - 1);
@@ -364,4 +364,20 @@ TEST(TWZcashTransaction, SigningWithError) {
     // PreImageHashes
     auto preResult = Zcash::Signer::preImageHashes(input);
     ASSERT_NE(preResult.error(), Common::Proto::OK);
+}
+TEST(TWZcashTransaction, SigningWithInvalidBranchIdLength) {
+    auto input = Bitcoin::Proto::SigningInput();
+    input.set_hash_type(TWBitcoinSigHashTypeAll);
+    input.set_amount(17615);
+    input.set_to_address("t1biXYN8wJahR76SqZTe1LBzTLf3JAsmT93");
+    input.set_coin_type(TWCoinTypeZcash);
+    input.mutable_plan()->set_amount(17615);
+
+    // Branch id must be exactly 4 bytes: shorter or longer values are rejected.
+    for (const auto& branchId : {parse_hex("bb09b8"), parse_hex("bb09b876deadbeef")}) {
+        input.mutable_plan()->set_branch_id(branchId.data(), branchId.size());
+
+        EXPECT_EQ(Zcash::Signer::sign(input).error(), Common::Proto::Error_invalid_params) << hex(branchId);
+        EXPECT_EQ(Zcash::Signer::preImageHashes(input).error(), Common::Proto::Error_invalid_params) << hex(branchId);
+    }
 }

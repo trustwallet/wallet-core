@@ -81,6 +81,9 @@ static inline Proto::Status generateError(Proto::StatusCode code, const std::opt
     case Proto::ERROR_OPERATION_NOT_SUPPORTED_BY_PROTOCOL:
         status.set_message(message.value_or("The selected protocol doesn't support this liquid staking operation"));
         break;
+    case Proto::ERROR_INVALID_SMART_CONTRACT_ADDRESS:
+        status.set_message(message.value_or("Invalid smart contract address"));
+        break;
     default:
         return status;
     }

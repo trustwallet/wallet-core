@@ -466,6 +466,47 @@ fn test_biz_eip7702_transfer() {
 }
 
 #[test]
+fn test_biz_eip7702_transfer_refuses_chain_id_zero() {
+    // A SetCode transaction signs its authorization with the transaction's chain id. With chain id 0
+    // (or none), anyone could copy that authorization out of the transaction and replay it on every
+    // chain, so the transaction is refused.
+    let input = Proto::SigningInput {
+        chain_id: Cow::default(),
+        nonce: U256::encode_be_compact(16_u64),
+        tx_mode: Proto::TransactionMode::SetCode,
+        gas_limit: U256::from(100_000_u128).to_big_endian_compact().into(),
+        max_fee_per_gas: U256::from(1_000_000_000_u128)
+            .to_big_endian_compact()
+            .into(),
+        max_inclusion_fee_per_gas: U256::from(1_000_000_000_u128)
+            .to_big_endian_compact()
+            .into(),
+        private_key: hex::decode(
+            "0xe148e40f06ee3ba316cdb2571f33486cf879c0ffd2b279ce9f9a88c41ce962e7",
+        )
+        .unwrap()
+        .into(),
+        transaction: Some(execute(
+            TransactionType::erc20_transfer(Proto::mod_Transaction::ERC20Transfer {
+                to: "0x95dc01ebd10b6dccf1cc329af1a3f73806117c2e".into(),
+                amount: U256::encode_be_compact(500_000_000_000_000_u64),
+            }),
+            Proto::SCWalletType::Biz,
+        )),
+        to_address: "0x4B0F1812e5Df2A09796481Ff14017e6005508003".into(),
+        eip7702_authorization: Some(Proto::Authorization {
+            address: "0x117BC8454756456A0f83dbd130Bb94D793D3F3F7".into(),
+            custom_signature: None,
+        }),
+        ..Proto::SigningInput::default()
+    };
+
+    let output = Signer::<StandardEvmContext>::sign_proto(input);
+    assert_eq!(output.error, SigningErrorType::Error_invalid_params);
+    assert!(output.encoded.is_empty());
+}
+
+#[test]
 fn test_biz_eip7702_transfer_batch() {
     let private_key =
         hex::decode("0xe148e40f06ee3ba316cdb2571f33486cf879c0ffd2b279ce9f9a88c41ce962e7").unwrap();

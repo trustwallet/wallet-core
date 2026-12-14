@@ -9,7 +9,6 @@
 #include "Bitcoin/CashAddress.h"
 #include "Bitcoin/SegwitAddress.h"
 #include "Coin.h"
-#include "ImmutableX/StarkKey.h"
 #include "Mnemonic.h"
 #include "memory/memzero_wrapper.h"
 
@@ -114,6 +113,18 @@ static HDNode getMasterNode(const HDWallet<seedSize>& wallet, TWCurve curve) {
         // Derives the root Cardano HDNode from a passphrase and the entropy encoded in
         // a BIP-0039 mnemonic using the Icarus derivation (V2) scheme
         const auto entropy = wallet.getEntropy();
+        if (entropy.empty()) {
+            // Entropy is empty for mnemonics created with `check=false` that are not valid
+            // BIP-0039 English mnemonics (e.g. non-English wordlists), or for wallets
+            // constructed directly from a raw seed. Deriving from empty entropy would
+            // produce the same constant secret for every such wallet.
+            throw std::invalid_argument("Cannot derive a Cardano key: mnemonic entropy is empty");
+        }
+        if (!wallet.getPassphrase().empty()) {
+            // The Icarus root key is derived from entropy with an empty passphrase, so a BIP-39
+            // passphrase would be silently ignored and the mnemonic alone would recover the keys.
+            throw std::invalid_argument("Cannot derive a Cardano key: BIP-39 passphrase is not supported");
+        }
         uint8_t secret[CARDANO_SECRET_LENGTH];
         secret_from_entropy_cardano_icarus((const uint8_t*)"", 0, entropy.data(), int(entropy.size()), secret, nullptr);
         hdnode_from_secret_cardano(secret, &node);
@@ -198,9 +209,6 @@ PrivateKey HDWallet<seedSize>::getKeyByCurve(TWCurve curve, const DerivationPath
         // default path
         auto data = Data(node.private_key, node.private_key + PrivateKey::_size);
         TW::memzero(&node);
-        if (curve == TWCurveStarkex) {
-            return ImmutableX::getPrivateKeyFromEthPrivKey(PrivateKey(data, curve));
-        }
         return PrivateKey(data, curve);
     }
 }
@@ -385,7 +393,6 @@ bool deserialize(const std::string& extended, TWCurve curve, Hash::Hasher hasher
 
 const char* curveName(TWCurve curve) {
     switch (curve) {
-    case TWCurveStarkex:
     case TWCurveSECP256k1:
         return SECP256K1_NAME;
     case TWCurveED25519:

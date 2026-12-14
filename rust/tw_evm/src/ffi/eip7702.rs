@@ -13,11 +13,12 @@ use tw_misc::try_or_else;
 
 /// Signs an Authorization hash in [EIP-7702 format](https://eips.ethereum.org/EIPS/eip-7702)
 ///
-/// \param chain_id The chain ID of the user.
+/// \param chain_id The chain ID of the user. Must not be 0 (or empty): that authorization would be
+///                 valid on every chain.
 /// \param contract_address The address of the smart contract wallet.
 /// \param nonce The nonce of the user.
 /// \param private_key The private key of the user.
-/// \return The signed authorization.
+/// \return The signed authorization, or null on invalid input.
 #[tw_ffi(ty = static_function, class = TWEip7702, name = SignAuthorization)]
 #[no_mangle]
 pub unsafe extern "C" fn tw_eip7702_sign_authorization(
@@ -50,10 +51,11 @@ pub unsafe extern "C" fn tw_eip7702_sign_authorization(
 /// Computes an Authorization hash in [EIP-7702 format](https://eips.ethereum.org/EIPS/eip-7702)
 /// `keccak256('0x05' || rlp([chain_id, address, nonce]))`.
 ///
-/// \param chain_id The chain ID of the user.
+/// \param chain_id The chain ID of the user. Must not be 0 (or empty): that authorization would be
+///                 valid on every chain.
 /// \param contract_address The address of the smart contract wallet.
 /// \param nonce The nonce of the user.
-/// \return The authorization hash.
+/// \return The authorization hash, or null on invalid input.
 #[tw_ffi(ty = static_function, class = TWEip7702, name = GetAuthorizationHash)]
 #[no_mangle]
 pub unsafe extern "C" fn tw_eip7702_get_authorization_hash(

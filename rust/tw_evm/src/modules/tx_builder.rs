@@ -720,7 +720,7 @@ impl<Context: EvmContext> TxBuilder<Context> {
                     nonce: nonce + 1,
                 };
 
-                let pre_hash = authorization.hash().map_err(to_signing)?;
+                let pre_hash = authorization.signing_hash().map_err(to_signing)?;
                 let signature = signer_key.sign(pre_hash)?;
 
                 (authorization, signature)

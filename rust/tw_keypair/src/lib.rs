@@ -50,7 +50,6 @@ pub mod ffi;
 pub mod nacl_crypto_box;
 pub mod rand;
 pub mod schnorr;
-pub mod starkex;
 pub mod traits;
 pub mod tw;
 

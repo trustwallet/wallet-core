@@ -57,6 +57,68 @@ TEST(THORChainSwap, OverflowFixEth) {
     ASSERT_EQ(errorCode, 0);
 }
 
+TEST(THORChainSwap, RejectNonNumericFromAmount) {
+    Proto::Asset fromAsset;
+    fromAsset.set_chain(static_cast<Proto::Chain>(Chain::BTC));
+    Proto::Asset toAsset;
+    toAsset.set_chain(static_cast<Proto::Chain>(Chain::ETH));
+    toAsset.set_symbol("ETH");
+    auto&& [out, errorCode, error] = SwapBuilder::builder()
+                                         .from(fromAsset)
+                                         .to(toAsset)
+                                         .fromAddress(Address1Btc)
+                                         .toAddress(Address1Eth)
+                                         .vault(VaultBtc)
+                                         .fromAmount("not_a_number")
+                                         .toAmountLimit("140000000000000000")
+                                         .build();
+    EXPECT_EQ(errorCode, static_cast<int>(Proto::ErrorCode::Error_general));
+    EXPECT_EQ(error, "Invalid from amount");
+    EXPECT_TRUE(out.empty());
+}
+
+TEST(THORChainSwap, RejectNonNumericToAmountLimit) {
+    Proto::Asset fromAsset;
+    fromAsset.set_chain(static_cast<Proto::Chain>(Chain::BTC));
+    Proto::Asset toAsset;
+    toAsset.set_chain(static_cast<Proto::Chain>(Chain::ETH));
+    toAsset.set_symbol("ETH");
+    auto&& [out, errorCode, error] = SwapBuilder::builder()
+                                         .from(fromAsset)
+                                         .to(toAsset)
+                                         .fromAddress(Address1Btc)
+                                         .toAddress(Address1Eth)
+                                         .vault(VaultBtc)
+                                         .fromAmount("1000000")
+                                         .toAmountLimit("abc")
+                                         .build();
+    EXPECT_EQ(errorCode, static_cast<int>(Proto::ErrorCode::Error_general));
+    EXPECT_EQ(error, "Invalid to amount limit");
+    EXPECT_TRUE(out.empty());
+}
+
+TEST(THORChainSwap, RejectNonNumericStreamParams) {
+    Proto::Asset fromAsset;
+    fromAsset.set_chain(static_cast<Proto::Chain>(Chain::BTC));
+    Proto::Asset toAsset;
+    toAsset.set_chain(static_cast<Proto::Chain>(Chain::ETH));
+    toAsset.set_symbol("ETH");
+    auto&& [out, errorCode, error] = SwapBuilder::builder()
+                                         .from(fromAsset)
+                                         .to(toAsset)
+                                         .fromAddress(Address1Btc)
+                                         .toAddress(Address1Eth)
+                                         .vault(VaultBtc)
+                                         .fromAmount("1000000")
+                                         .toAmountLimit("140000000000000000")
+                                         .streamInterval("x")
+                                         .streamQuantity("0")
+                                         .build();
+    EXPECT_EQ(errorCode, static_cast<int>(Proto::ErrorCode::Error_general));
+    EXPECT_EQ(error, "Invalid stream params");
+    EXPECT_TRUE(out.empty());
+}
+
 TEST(THORChainSwap, SwapBtcEth) {
     Proto::Asset fromAsset;
     fromAsset.set_chain(static_cast<Proto::Chain>(Chain::BTC));
@@ -1287,6 +1349,48 @@ TEST(THORChainSwap, EthInvalidVault) {
                                            .build();
         EXPECT_EQ(errorCode, Proto::ErrorCode::Error_Invalid_router_address);
         EXPECT_EQ(error, "Invalid router address: _INVALID_ADDRESS_");
+    }
+    {
+        // Token deposits require a router.
+        auto&& [_, errorCode, error] = SwapBuilder::builder()
+                                           .from(fromAsset)
+                                           .to(toAsset)
+                                           .fromAddress(Address1Eth)
+                                           .toAddress(Address1Bnb)
+                                           .vault(VaultEth)
+                                           .fromAmount("50000000000000000")
+                                           .toAmountLimit("600003")
+                                           .build();
+        EXPECT_EQ(errorCode, Proto::ErrorCode::Error_Invalid_router_address);
+        EXPECT_EQ(error, "Invalid router address: ");
+    }
+}
+
+TEST(THORChainSwap, InvalidVault) {
+    Proto::Asset toAsset;
+    toAsset.set_chain(static_cast<Proto::Chain>(Chain::ETH));
+    toAsset.set_symbol("ETH");
+    const std::tuple<Chain, const char*, const char*> cases[] = {
+        {Chain::BTC, Address1Btc, VaultBnb},
+        {Chain::BTC, Address1Btc, ""},
+        {Chain::BNB, Address1Bnb, VaultBtc},
+        {Chain::ATOM, "cosmos1v4e6vpehwrfez2dqepnw9g6t4fl83xzegd5ac9", VaultBtc},
+    };
+    for (const auto& [chain, fromAddress, vault] : cases) {
+        Proto::Asset fromAsset;
+        fromAsset.set_chain(static_cast<Proto::Chain>(chain));
+        auto&& [out, errorCode, error] = SwapBuilder::builder()
+                                             .from(fromAsset)
+                                             .to(toAsset)
+                                             .fromAddress(fromAddress)
+                                             .toAddress(Address1Eth)
+                                             .vault(vault)
+                                             .fromAmount("1000000")
+                                             .toAmountLimit("140000000000000000")
+                                             .build();
+        EXPECT_EQ(errorCode, Proto::ErrorCode::Error_Invalid_vault_address) << "chain " << static_cast<int>(chain);
+        EXPECT_EQ(error, std::string("Invalid vault address: ") + vault);
+        EXPECT_TRUE(out.empty());
     }
 }
 

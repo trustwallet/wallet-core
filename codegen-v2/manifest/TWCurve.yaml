@@ -23,6 +23,3 @@ enums:
   - name: ed25519ExtendedCardano
     value: 5
     as_string: ed25519-cardano-seed
-  - name: starkex
-    value: 6
-    as_string: starkex
