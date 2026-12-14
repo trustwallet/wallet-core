@@ -1,0 +1,52 @@
+<%  name = entity.name -%>
+<%  cname = "C.struct_TW#{name}" -%>
+<%  if GoHelper.instance_class?(entity) -%>
+<%    comment = GoHelper.comment(entity.comment) -%>
+<%    unless comment.empty? -%>
+<%= comment %>
+<%    end -%>
+type <%= name %> struct {
+<%    if GoHelper.deletable?(entity) -%>
+	ptr     *<%= cname %>
+	cleanup runtime.Cleanup
+	closed  atomic.Bool
+<%    else -%>
+	ptr *<%= cname %>
+<%    end -%>
+}
+
+// new<%= name %> wraps an owned C pointer, or returns nil for NULL.
+func new<%= name %>(p *<%= cname %>) *<%= name %> {
+	if p == nil {
+		return nil
+	}
+	o := &<%= name %>{ptr: p}
+<%    if GoHelper.deletable?(entity) -%>
+	o.cleanup = runtime.AddCleanup(o, func(p *<%= cname %>) { C.TW<%= name %>Delete(p) }, p)
+<%    end -%>
+	return o
+}
+<%    if GoHelper.deletable?(entity) -%>
+
+// Close releases the underlying C object immediately. It is safe to call more than once,
+// also concurrently, but it must not run concurrently with other methods of the same object. Using the object
+// after Close panics. Objects that are never closed are released by the garbage collector.
+func (o *<%= name %>) Close() {
+	if o == nil || !o.closed.CompareAndSwap(false, true) {
+		return
+	}
+	o.cleanup.Stop()
+	C.TW<%= name %>Delete(o.ptr)
+	o.ptr = nil
+}
+<%    end -%>
+<%    GoHelper.instance_methods(entity).each do |method| %>
+<%=     render('go/function.erb', { file: locals[:file], method: method, params: method.parameters.drop(1), name: method.name, receiver: "(o *#{name}) ", receiver_arg: 'o.ptr', keep_alive: 'o', closed_check: name }) -%>
+<%    end -%>
+<%  end -%>
+<%  (entity.static_methods + entity.static_properties).each do |method| -%>
+<%    ctor = GoHelper.constructor?(entity, method) -%>
+<%    func_name = ctor ? GoHelper.constructor_name(entity, method) : "#{name}#{method.name}" -%>
+
+<%=   render('go/function.erb', { file: locals[:file], method: method, params: method.parameters, name: func_name, receiver: '', receiver_arg: nil, keep_alive: nil }) -%>
+<%  end -%>

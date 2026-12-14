@@ -45,6 +45,11 @@
 // Marker for Protobuf types to be serialized across the interface
 #define PROTO(x) TWData *
 
+// Compilers other than clang (e.g. gcc < 14, used by cgo on Linux) do not define `__has_feature`.
+#ifndef __has_feature
+#define __has_feature(x) 0
+#endif
+
 #if __has_feature(assume_nonnull)
 #define TW_ASSUME_NONNULL_BEGIN _Pragma("clang assume_nonnull begin")
 #define TW_ASSUME_NONNULL_END   _Pragma("clang assume_nonnull end")

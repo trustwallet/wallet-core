@@ -61,32 +61,6 @@ jobs:
       env:
         CC: /usr/bin/clang
         CXX: /usr/bin/clang++
-    - name: Install Go
-      env:
-        GO_VERSION: 1.19
-        GO_ARCH: amd64
-      run: |
-        curl -O -L --proto '=https' --proto-redir '=https' "https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz"
-        tar -xf "go${GO_VERSION}.linux-${GO_ARCH}.tar.gz"
-        sudo chown -R root:root ./go
-        sudo mv -v go /usr/local
-    - name: Build and run GoLang sample app
-      run: |
-        cd samples/go
-        go version
-        go build -o main
-        ./main
-      env:
-        CC: /usr/bin/clang
-        CXX: /usr/bin/clang++
-    - name: Build Golang dev console
-      run: |
-        cd samples/go/dev-console
-        ./prepare.sh
-        cd cmd && go build -o ../tw_dev_console && cd -
-      env:
-        CC: /usr/bin/clang
-        CXX: /usr/bin/clang++
     - name: Build and run Rust sample app
       run: |
         cd samples/rust

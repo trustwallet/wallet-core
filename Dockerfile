@@ -81,7 +81,4 @@ RUN cmake -H. -Bbuild -DCMAKE_BUILD_TYPE=Debug \
 # Build unit tester
 RUN make -Cbuild -j12 tests
 
-# Download and Install Go: apt install golang-go
-# Build Go sample app: cd samples/go && /usr/local/go/bin/go build -o main && ./main
-
 CMD ["/bin/bash"]

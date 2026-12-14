@@ -92,7 +92,7 @@ npm install @trustwallet/wallet-core
 
 ## Go (beta)
 
-Please check out the [Go integration sample](https://github.com/trustwallet/wallet-core/tree/master/samples/go).
+Go (cgo) bindings are generated into [`go/`](go/); see `tools/go-build` and `go/pkg/walletcore/doc.go`.
 
 ## Kotlin Multipleplatform (beta)
 
