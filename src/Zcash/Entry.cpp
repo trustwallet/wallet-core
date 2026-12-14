@@ -17,7 +17,14 @@ bool Entry::validateAddress(TWCoinType coin, const std::string& address, const P
         auto* base58Prefix = std::get_if<Base58Prefix>(&addressPrefix);
         return base58Prefix ? Bitcoin::Address::isValid(address, {{base58Prefix->p2pkh}, {base58Prefix->p2sh}}) : false;
     }
-    return TAddress::isValid(address) || TexAddress::isValid(address);
+    if (TAddress::isValid(address)) {
+        return true;
+    }
+    const auto* bech32Prefix = std::get_if<Bech32Prefix>(&addressPrefix);
+    if (bech32Prefix != nullptr && *bech32Prefix != nullptr) {
+        return TexAddress::isValid(address, std::string(*bech32Prefix));
+    }
+    return TexAddress::isValid(address, coin);
 }
 
 std::string Entry::deriveAddress(TWCoinType coin, const PublicKey& publicKey, [[maybe_unused]] TWDerivation derivation, const PrefixVariant& addressPrefix) const {
@@ -34,7 +41,7 @@ Data Entry::addressToData(TWCoinType coin, const std::string& address) const {
         const auto addr = Bitcoin::Address(address);
         return {addr.bytes.begin() + 1, addr.bytes.end()};
     }
-    if (TexAddress::isValid(address)) {
+    if (TexAddress::isValid(address, coin)) {
         const auto addr = TexAddress(address);
         return {addr.getKeyHash()};
     }

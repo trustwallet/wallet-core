@@ -7,6 +7,8 @@
 #include "../Bech32.h"
 #include "../PublicKey.h"
 
+#include <TrustWalletCore/TWCoinType.h>
+
 #include <string>
 
 namespace TW::Zcash {
@@ -27,6 +29,9 @@ public:
 
     /// Determines whether a string makes a valid Bech32 address, and the HRP matches.
     static bool isValid(const std::string& addr, const std::string& hrp);
+
+    /// Same, with the coin's registry HRP; false if the coin has no TEX HRP.
+    static bool isValid(const std::string& addr, TWCoinType coin);
 
     /// Initializes an address with string representation.
     TexAddress(const std::string& addr);
