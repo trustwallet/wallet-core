@@ -57,7 +57,7 @@ bool Address::isValid(const std::string& b58Address) noexcept {
     Data addressWithVersion(size + 1);
     auto len =
         base58_decode_check(b58Address.c_str(), HASHER_SHA2D, addressWithVersion.data(), size + 1);
-    return len == size + 1;
+    return len == size + 1 && addressWithVersion[0] == version;
 }
 
 std::string Address::string() const {
