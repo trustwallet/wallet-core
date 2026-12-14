@@ -28,4 +28,15 @@ TEST(EOSAsset, Serialization) {
     // add tests for negative amounts, fractional amounts
 }
 
-} // namespace TW::EOS
+TEST(EOSAsset, StringNonDefaultDecimals) {
+    // Regression: string() used a hardcoded precision of 10^3, producing a
+    // wrong representation for assets with decimals other than 3.
+    ASSERT_EQ(Asset(201234, 4, "TKN").string(), "20.1234 TKN");
+    ASSERT_EQ(Asset(10000, 4, "EOS").string(), "1.0000 EOS");
+    ASSERT_EQ(Asset(5001, 3, "XYZ").string(), "5.001 XYZ");
+    ASSERT_EQ(Asset(-201234, 4, "TKN").string(), "-20.1234 TKN");
+    ASSERT_EQ(Asset::fromString("20.1234 TKN").string(), "20.1234 TKN");
+    ASSERT_EQ(Asset::fromString("-20.1234 TKN").string(), "-20.1234 TKN");
+}
+
+} // namespace TW::EOS::tests

@@ -9,7 +9,6 @@
 
 namespace TW::EOS {
 
-static const int64_t Precision = 1000;
 static const uint8_t MaxDecimals = 18;
 
 Asset::Asset(int64_t amount, uint8_t decimals, const std::string& symbol) {
@@ -109,7 +108,7 @@ std::string Asset::string() const {
 
     int charsWritten = snprintf(buffer, maxBufferSize, "%.*f %s",
                                 decimals,
-                                static_cast<double>(amount) / Precision,
+                                static_cast<double>(amount) / getPrecision(),
                                 getSymbol().c_str());
 
     if (charsWritten < 0 || charsWritten > maxBufferSize) {
