@@ -17,6 +17,10 @@ function countOccurrences(needle: Uint8Array): number {
 }
 
 describe("WASM memory hygiene", () => {
+  it("exposes the module memory to the test", () => {
+    assert.isDefined((globalThis as any).wasmMemory?.buffer);
+  });
+
   it("leaves no secret copies in linear memory after the owners are deleted", () => {
     const { HDWallet, CoinType } = globalThis.core;
 

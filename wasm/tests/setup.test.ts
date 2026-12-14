@@ -2,16 +2,16 @@ import "mocha";
 import { initWasm } from "../dist";
 
 before(async () => {
-  const NativeMemory = WebAssembly.Memory;
-  WebAssembly.Memory = function (this: unknown, ...args: ConstructorParameters<typeof NativeMemory>) {
-    const memory = new NativeMemory(...args);
-    globalThis.wasmMemory = memory;
-    return memory;
-  } as unknown as typeof WebAssembly.Memory;
-
+  const nativeInstantiate = WebAssembly.instantiate;
+  (WebAssembly as any).instantiate = async function (...args: any[]) {
+    const result = await (nativeInstantiate as any).apply(WebAssembly, args);
+    const instance = result.instance ?? result;
+    globalThis.wasmMemory ??= instance.exports.memory;
+    return result;
+  };
   globalThis.mnemonic =
     "team engine square letter hero song dizzy scrub tornado fabric divert saddle";
   globalThis.password = "password";
   globalThis.core = await initWasm();
-  WebAssembly.Memory = NativeMemory;
+  WebAssembly.instantiate = nativeInstantiate;
 });
