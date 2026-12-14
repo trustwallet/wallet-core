@@ -6,6 +6,7 @@
 #include <emscripten/bind.h>
 
 #include "WasmData.h"
+#include "Defer.h"
 #include "HexCoding.h"
 
 using namespace emscripten;
@@ -20,6 +21,7 @@ class HexCoding {
 
     static auto hexEncoded(const std::string& string) {
         auto data = TW::data(string);
+        defer { memzero(data.data(), data.size()); };
         return TW::hexEncoded(data);
     }
 };
