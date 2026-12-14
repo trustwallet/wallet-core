@@ -4,6 +4,7 @@
 
 #include "TestUtilities.h"
 
+#include <TrustWalletCore/TWBitcoinScript.h>
 #include <TrustWalletCore/TWCoinType.h>
 #include <TrustWalletCore/TWHDWallet.h>
 #include <TrustWalletCore/TWPrivateKey.h>
@@ -69,4 +70,14 @@ TEST(TWZelcash, DerivePubkeyFromXpub2) {
     auto pubKey = WRAP(TWPublicKey, TWHDWalletGetPublicKeyFromExtended(xpub.get(), TWCoinTypeZelcash, STRING("m/44'/19167'/0'/0/0").get()));
     auto address = WRAPS(TWCoinTypeDeriveAddressFromPublicKey(TWCoinTypeZelcash, pubKey.get()));
     assertStringsEqual(address, "t1TKCtCETHPrAdA6eY1fdhhnTkTmb371oPt");
+}
+
+// TEX (ZIP-320) is Zcash-only; Flux shares the Zcash address code.
+TEST(TWZelcash, RejectsTexAddress) {
+    const auto tex = STRING("tex1auz6gx89x2wcku6gswdvaz2nf9x3seex6px6v0");
+    EXPECT_FALSE(TWAnyAddressIsValid(tex.get(), TWCoinTypeZelcash));
+    const auto script = WRAP(TWBitcoinScript, TWBitcoinScriptLockScriptForAddress(tex.get(), TWCoinTypeZelcash));
+    EXPECT_EQ(TWDataSize(WRAPD(TWBitcoinScriptData(script.get())).get()), 0ul);
+
+    EXPECT_TRUE(TWAnyAddressIsValid(STRING("t1TKCtCETHPrAdA6eY1fdhhnTkTmb371oPt").get(), TWCoinTypeZelcash));
 }

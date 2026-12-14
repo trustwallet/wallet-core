@@ -25,6 +25,27 @@ TEST(TWZcash, TexAddressData) {
     assertHexEqual(WRAPD(TWAnyAddressData(address.get())), "ef05a418e5329d8b7348839ace8953494d186726");
 }
 
+// Same key hash as tex1auz6...6px6v0, re-encoded with the testnet HRP (valid Bech32m checksum).
+static const auto texTestnetAddress = "textest1auz6gx89x2wcku6gswdvaz2nf9x3seexr0evf5";
+
+TEST(TWZcash, TexAddressRejectsOtherHrp) {
+    const auto testnet = STRING(texTestnetAddress);
+    EXPECT_FALSE(TWAnyAddressIsValid(testnet.get(), TWCoinTypeZcash));
+    EXPECT_FALSE(TWAnyAddressIsValidBech32(testnet.get(), TWCoinTypeZcash, STRING("tex").get()));
+    EXPECT_EQ(TWAnyAddressCreateWithString(testnet.get(), TWCoinTypeZcash), nullptr);
+    EXPECT_EQ(TWAnyAddressCreateBech32(testnet.get(), TWCoinTypeZcash, STRING("textest").get()), nullptr);
+
+    EXPECT_TRUE(TWAnyAddressIsValidBech32(STRING("tex1auz6gx89x2wcku6gswdvaz2nf9x3seex6px6v0").get(), TWCoinTypeZcash, STRING("tex").get()));
+}
+
+TEST(TWZcash, TexLockScriptRejectsOtherHrp) {
+    const auto testnetScript = WRAP(TWBitcoinScript, TWBitcoinScriptLockScriptForAddress(STRING(texTestnetAddress).get(), TWCoinTypeZcash));
+    EXPECT_EQ(TWDataSize(WRAPD(TWBitcoinScriptData(testnetScript.get())).get()), 0ul);
+
+    const auto script = WRAP(TWBitcoinScript, TWBitcoinScriptLockScriptForAddress(STRING("tex1auz6gx89x2wcku6gswdvaz2nf9x3seex6px6v0").get(), TWCoinTypeZcash));
+    assertHexEqual(WRAPD(TWBitcoinScriptData(script.get())), "76a914ef05a418e5329d8b7348839ace8953494d18672688ac");
+}
+
 TEST(TWZcash, TransparentAddress) {
     auto privateKey = WRAP(TWPrivateKey, TWPrivateKeyCreateWithData(DATA("987919d988ef94e678bce254c932e7a7a76744b2c008467448406d4246513132").get()));
     auto publicKey = WRAP(TWPublicKey, TWPrivateKeyGetPublicKeySecp256k1(privateKey.get(), true));

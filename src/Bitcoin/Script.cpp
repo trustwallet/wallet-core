@@ -540,7 +540,7 @@ Script Script::lockScriptForAddress(const std::string& string, enum TWCoinType c
                     return buildPayToScriptHash(data);
                 }
             }
-            if (Zcash::TexAddress::isValid(string)) {
+            if (Zcash::TexAddress::isValid(string, coin)) {
                 Zcash::TexAddress address(string);
                 return buildPayToPublicKeyHash(address.getKeyHash());
             }

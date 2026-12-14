@@ -3,19 +3,27 @@
 // Copyright © 2017 Trust Wallet.
 
 #include "TexAddress.h"
+#include "../Coin.h"
+
+#include <TrustWalletCore/TWHRP.h>
 
 namespace TW::Zcash {
 bool TexAddress::isValid(const std::string& addr) {
-    return isValid(addr, "");
+    return isValid(addr, HRP_ZCASH);
 }
 
 bool TexAddress::isValid(const std::string& addr, const std::string& hrp) {
     try {
         TexAddress address(addr);
-        return hrp.empty() || address.getHrp() == hrp;
+        return !hrp.empty() && address.getHrp() == hrp;
     } catch (...) {
         return false;
     }
+}
+
+bool TexAddress::isValid(const std::string& addr, TWCoinType coin) {
+    const auto* coinHrp = stringForHRP(TW::hrp(coin));
+    return coinHrp != nullptr && isValid(addr, std::string(coinHrp));
 }
 
 TexAddress::TexAddress(const std::string& addr) {
