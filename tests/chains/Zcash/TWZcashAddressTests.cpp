@@ -33,6 +33,7 @@ TEST(TWZcash, TexAddressRejectsOtherHrp) {
     EXPECT_FALSE(TWAnyAddressIsValid(testnet.get(), TWCoinTypeZcash));
     EXPECT_FALSE(TWAnyAddressIsValidBech32(testnet.get(), TWCoinTypeZcash, STRING("tex").get()));
     EXPECT_EQ(TWAnyAddressCreateWithString(testnet.get(), TWCoinTypeZcash), nullptr);
+    EXPECT_EQ(TWAnyAddressCreateBech32(testnet.get(), TWCoinTypeZcash, STRING("textest").get()), nullptr);
 
     EXPECT_TRUE(TWAnyAddressIsValidBech32(STRING("tex1auz6gx89x2wcku6gswdvaz2nf9x3seex6px6v0").get(), TWCoinTypeZcash, STRING("tex").get()));
 }

@@ -53,12 +53,7 @@ TEST(ZcashAddress, Invalid) {
 }
 
 TEST(ZcashAddress, TexAddressToDataRejectsOtherHrp) {
-    Data data;
-    try {
-        data = TW::addressToData(TWCoinTypeZcash, "textest1auz6gx89x2wcku6gswdvaz2nf9x3seexr0evf5");
-    } catch (...) {
-    }
-    EXPECT_TRUE(data.empty());
+    EXPECT_TRUE(TW::addressToData(TWCoinTypeZcash, "textest1auz6gx89x2wcku6gswdvaz2nf9x3seexr0evf5").empty());
 
     EXPECT_EQ(hex(TW::addressToData(TWCoinTypeZcash, "tex1auz6gx89x2wcku6gswdvaz2nf9x3seex6px6v0")), "ef05a418e5329d8b7348839ace8953494d186726");
 }
