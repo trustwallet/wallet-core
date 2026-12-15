@@ -478,3 +478,31 @@ fn test_ton_sign_wallet_v5r1_mintless_jetton() {
         "70f347338b3e0d33feb285a0cc7300d216b6011462ed7e76c6395bcca7abc649"
     );
 }
+
+#[test]
+fn test_ton_sign_wallet_v5r1_transfer_all_balance_with_amount() {
+    let private_key = "502d60b0f3327382e7d0585b789f1db9aa04907fe5cddc5c28818ec163ebf4ba";
+
+    let transfer = Proto::Transfer {
+        dest: "UQAU3o5-Sp1MYRpw3U7b_wmARxqI49LxiFhEoVCxpUKjTYXk".into(),
+        amount: U256::encode_be_compact(1),
+        mode: Proto::SendMode::ATTACH_ALL_CONTRACT_BALANCE as u32
+            | Proto::SendMode::IGNORE_ACTION_PHASE_ERRORS as u32,
+        bounceable: true,
+        ..Proto::Transfer::default()
+    };
+
+    let input = Proto::SigningInput {
+        private_key: private_key.decode_hex().unwrap().into(),
+        messages: vec![transfer],
+        sequence_number: 4,
+        expire_at: 1723482783,
+        wallet_version: Proto::WalletVersion::WALLET_V5_R1,
+        ..Proto::SigningInput::default()
+    };
+
+    let mut signer = AnySignerHelper::<Proto::SigningOutput>::default();
+    let output = signer.sign(CoinType::TON, input);
+
+    assert_eq!(output.error, SigningError::Error_invalid_params);
+}
