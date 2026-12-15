@@ -264,4 +264,28 @@ describe("KeyStore", () => {
 
     await keystore.delete(wallet.id, password);
   }).timeout(10000);
+
+  it("test get key rejects malformed derivation path", async () => {
+    const { CoinType, StoredKeyEncryption } = globalThis.core;
+    const mnemonic = globalThis.mnemonic as string;
+    const password = globalThis.password as string;
+
+    const storage = new KeyStore.FileSystemStorage("/tmp");
+    const keystore = new KeyStore.Default(globalThis.core, storage);
+
+    const wallet = await keystore.import(mnemonic, "Coolw", password, [
+      CoinType.solana,
+    ], StoredKeyEncryption.aes128Ctr);
+    const malformed = { ...wallet.activeAccounts[0], derivationPath: "m/bad" };
+
+    let error: unknown;
+    try {
+      await keystore.getKey(wallet.id, password, malformed);
+    } catch (e) {
+      error = e;
+    }
+    assert.equal(error, KeyStore.Error.AccountNotFound);
+
+    await keystore.delete(wallet.id, password);
+  }).timeout(10000);
 });
