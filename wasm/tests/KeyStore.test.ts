@@ -205,21 +205,36 @@ describe("KeyStore", () => {
     assert.equal(exported, inputPrivateKeyBase58);
   }).timeout(10000);
 
-  it("test get key uses account derivation path", async () => {
-    const { CoinType, CoinTypeExt, StoredKeyEncryption, Derivation } = globalThis.core;
-    const mnemonic = globalThis.mnemonic as string;
+  async function importSolanaWallet() {
+    const { CoinType, StoredKeyEncryption, Derivation } = globalThis.core;
     const password = globalThis.password as string;
-
-    const storage = new KeyStore.FileSystemStorage("/tmp");
-    const keystore = new KeyStore.Default(globalThis.core, storage);
-
-    var wallet = await keystore.import(mnemonic, "Coolw", password, [
+    const keystore = new KeyStore.Default(globalThis.core, new KeyStore.FileSystemStorage("/tmp"));
+    const imported = await keystore.import(globalThis.mnemonic as string, "Coolw", password, [
       CoinType.solana,
     ], StoredKeyEncryption.aes128Ctr);
-    wallet = await keystore.addAccountsWithDerivations(wallet.id, password, [{
+    const wallet = await keystore.addAccountsWithDerivations(imported.id, password, [{
       coin: CoinType.solana,
       derivation: Derivation.solanaSolana,
     }]);
+    return { keystore, wallet, password };
+  }
+
+  async function getKeyError(
+    keystore: KeyStore.Default,
+    id: string,
+    password: string,
+    account: KeyStore.ActiveAccount,
+  ): Promise<unknown> {
+    try {
+      await keystore.getKey(id, password, account);
+    } catch (e) {
+      return e;
+    }
+  }
+
+  it("test get key uses account derivation path", async () => {
+    const { CoinType, CoinTypeExt } = globalThis.core;
+    const { keystore, wallet, password } = await importSolanaWallet();
 
     const defaultAccount = wallet.activeAccounts[0];
     const phantomAccount = wallet.activeAccounts[1];
@@ -236,55 +251,19 @@ describe("KeyStore", () => {
   }).timeout(10000);
 
   it("test get key rejects account with mismatched public key", async () => {
-    const { CoinType, StoredKeyEncryption, Derivation } = globalThis.core;
-    const mnemonic = globalThis.mnemonic as string;
-    const password = globalThis.password as string;
+    const { keystore, wallet, password } = await importSolanaWallet();
+    const mismatched = { ...wallet.activeAccounts[1], publicKey: wallet.activeAccounts[0].publicKey };
 
-    const storage = new KeyStore.FileSystemStorage("/tmp");
-    const keystore = new KeyStore.Default(globalThis.core, storage);
-
-    var wallet = await keystore.import(mnemonic, "Coolw", password, [
-      CoinType.solana,
-    ], StoredKeyEncryption.aes128Ctr);
-    wallet = await keystore.addAccountsWithDerivations(wallet.id, password, [{
-      coin: CoinType.solana,
-      derivation: Derivation.solanaSolana,
-    }]);
-
-    const defaultAccount = wallet.activeAccounts[0];
-    const mismatched = { ...wallet.activeAccounts[1], publicKey: defaultAccount.publicKey };
-
-    let error: unknown;
-    try {
-      await keystore.getKey(wallet.id, password, mismatched);
-    } catch (e) {
-      error = e;
-    }
-    assert.equal(error, KeyStore.Error.InvalidKey);
+    assert.equal(await getKeyError(keystore, wallet.id, password, mismatched), KeyStore.Error.InvalidKey);
 
     await keystore.delete(wallet.id, password);
   }).timeout(10000);
 
   it("test get key rejects malformed derivation path", async () => {
-    const { CoinType, StoredKeyEncryption } = globalThis.core;
-    const mnemonic = globalThis.mnemonic as string;
-    const password = globalThis.password as string;
-
-    const storage = new KeyStore.FileSystemStorage("/tmp");
-    const keystore = new KeyStore.Default(globalThis.core, storage);
-
-    const wallet = await keystore.import(mnemonic, "Coolw", password, [
-      CoinType.solana,
-    ], StoredKeyEncryption.aes128Ctr);
+    const { keystore, wallet, password } = await importSolanaWallet();
     const malformed = { ...wallet.activeAccounts[0], derivationPath: "m/bad" };
 
-    let error: unknown;
-    try {
-      await keystore.getKey(wallet.id, password, malformed);
-    } catch (e) {
-      error = e;
-    }
-    assert.equal(error, KeyStore.Error.AccountNotFound);
+    assert.equal(await getKeyError(keystore, wallet.id, password, malformed), KeyStore.Error.AccountNotFound);
 
     await keystore.delete(wallet.id, password);
   }).timeout(10000);
