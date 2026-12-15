@@ -224,12 +224,33 @@ export class Default implements Types.IKeyStore {
   }
 
   private deriveKey(storedKey: StoredKey, coin: CoinType, derivationPath: string, password: string): PrivateKey {
+    // Only paths already parsed at load reach native: a parse exception aborts the WASM module.
+    if (!this.hasAccount(storedKey, coin, derivationPath)) {
+      throw Types.Error.AccountNotFound;
+    }
     const hdWallet = orThrow(storedKey.wallet(Buffer.from(password)), Types.Error.InvalidPassword);
     try {
       return orThrow(hdWallet.getKey(coin, derivationPath), Types.Error.InvalidKey);
     } finally {
       hdWallet.delete();
     }
+  }
+
+  private hasAccount(storedKey: StoredKey, coin: CoinType, derivationPath: string): boolean {
+    for (let i = 0; i < storedKey.accountCount(); i++) {
+      const stored = storedKey.account(i);
+      if (stored === null) {
+        continue;
+      }
+      try {
+        if (stored.coin().value === coin.value && stored.derivationPath() === derivationPath) {
+          return true;
+        }
+      } finally {
+        stored.delete();
+      }
+    }
+    return false;
   }
 
   private hasPublicKey(key: PrivateKey, coin: CoinType, publicKeyHex: string): boolean {
