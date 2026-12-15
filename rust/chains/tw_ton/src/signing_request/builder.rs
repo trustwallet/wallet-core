@@ -108,6 +108,16 @@ impl SigningRequestBuilder {
             .tw_err(SigningErrorType::Error_invalid_params)
             .context("'mode' must fit uint8")?;
 
+        let ton_amount = U256::from_big_endian_slice(input.amount.as_ref())
+            .tw_err(SigningErrorType::Error_invalid_params)
+            .context("Invalid 'amount'")?;
+
+        // On chain this flag sends the whole balance and ignores 'amount'.
+        if mode & Proto::SendMode::ATTACH_ALL_CONTRACT_BALANCE as u8 != 0 && !ton_amount.is_zero() {
+            return SigningError::err(SigningErrorType::Error_invalid_params)
+                .context("'amount' must be 0 when 'mode' sends the whole balance");
+        }
+
         let payload = match input.payload {
             PayloadType::jetton_transfer(ref jetton) => {
                 Some(Self::jetton_transfer_request(jetton)?)
@@ -115,10 +125,6 @@ impl SigningRequestBuilder {
             PayloadType::custom_payload(ref custom) => Some(Self::custom_request(custom)?),
             PayloadType::None => None,
         };
-
-        let ton_amount = U256::from_big_endian_slice(input.amount.as_ref())
-            .tw_err(SigningErrorType::Error_invalid_params)
-            .context("Invalid 'amount'")?;
 
         Ok(TransferRequest {
             dest,
