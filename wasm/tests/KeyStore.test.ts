@@ -204,4 +204,34 @@ describe("KeyStore", () => {
     const exported = await keystore.exportPrivateKeyEncoded(wallet.id, password);
     assert.equal(exported, inputPrivateKeyBase58);
   }).timeout(10000);
+
+  it("test get key uses account derivation path", async () => {
+    const { CoinType, CoinTypeExt, StoredKeyEncryption, Derivation } = globalThis.core;
+    const mnemonic = globalThis.mnemonic as string;
+    const password = globalThis.password as string;
+
+    const storage = new KeyStore.FileSystemStorage("/tmp");
+    const keystore = new KeyStore.Default(globalThis.core, storage);
+
+    var wallet = await keystore.import(mnemonic, "Coolw", password, [
+      CoinType.solana,
+    ], StoredKeyEncryption.aes128Ctr);
+    wallet = await keystore.addAccountsWithDerivations(wallet.id, password, [{
+      coin: CoinType.solana,
+      derivation: Derivation.solanaSolana,
+    }]);
+
+    const defaultAccount = wallet.activeAccounts[0];
+    const phantomAccount = wallet.activeAccounts[1];
+    assert.equal(phantomAccount.address, "CgWJeEWkiYqosy1ba7a3wn9HAQuHyK48xs3LM4SSDc1C");
+    assert.notEqual(defaultAccount.address, phantomAccount.address);
+
+    const defaultKey = await keystore.getKey(wallet.id, password, defaultAccount);
+    assert.equal(CoinTypeExt.deriveAddress(CoinType.solana, defaultKey), defaultAccount.address);
+
+    const phantomKey = await keystore.getKey(wallet.id, password, phantomAccount);
+    assert.equal(CoinTypeExt.deriveAddress(CoinType.solana, phantomKey), phantomAccount.address);
+
+    await keystore.delete(wallet.id, password);
+  }).timeout(10000);
 });
