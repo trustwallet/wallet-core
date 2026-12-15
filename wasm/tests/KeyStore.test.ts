@@ -234,4 +234,34 @@ describe("KeyStore", () => {
 
     await keystore.delete(wallet.id, password);
   }).timeout(10000);
+
+  it("test get key rejects account with mismatched public key", async () => {
+    const { CoinType, StoredKeyEncryption, Derivation } = globalThis.core;
+    const mnemonic = globalThis.mnemonic as string;
+    const password = globalThis.password as string;
+
+    const storage = new KeyStore.FileSystemStorage("/tmp");
+    const keystore = new KeyStore.Default(globalThis.core, storage);
+
+    var wallet = await keystore.import(mnemonic, "Coolw", password, [
+      CoinType.solana,
+    ], StoredKeyEncryption.aes128Ctr);
+    wallet = await keystore.addAccountsWithDerivations(wallet.id, password, [{
+      coin: CoinType.solana,
+      derivation: Derivation.solanaSolana,
+    }]);
+
+    const defaultAccount = wallet.activeAccounts[0];
+    const mismatched = { ...wallet.activeAccounts[1], publicKey: defaultAccount.publicKey };
+
+    let error: unknown;
+    try {
+      await keystore.getKey(wallet.id, password, mismatched);
+    } catch (e) {
+      error = e;
+    }
+    assert.equal(error, KeyStore.Error.InvalidKey);
+
+    await keystore.delete(wallet.id, password);
+  }).timeout(10000);
 });
