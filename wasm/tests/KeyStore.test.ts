@@ -204,4 +204,67 @@ describe("KeyStore", () => {
     const exported = await keystore.exportPrivateKeyEncoded(wallet.id, password);
     assert.equal(exported, inputPrivateKeyBase58);
   }).timeout(10000);
+
+  async function importSolanaWallet() {
+    const { CoinType, StoredKeyEncryption, Derivation } = globalThis.core;
+    const password = globalThis.password as string;
+    const keystore = new KeyStore.Default(globalThis.core, new KeyStore.FileSystemStorage("/tmp"));
+    const imported = await keystore.import(globalThis.mnemonic as string, "Coolw", password, [
+      CoinType.solana,
+    ], StoredKeyEncryption.aes128Ctr);
+    const wallet = await keystore.addAccountsWithDerivations(imported.id, password, [{
+      coin: CoinType.solana,
+      derivation: Derivation.solanaSolana,
+    }]);
+    return { keystore, wallet, password };
+  }
+
+  async function getKeyError(
+    keystore: KeyStore.Default,
+    id: string,
+    password: string,
+    account: KeyStore.ActiveAccount,
+  ): Promise<unknown> {
+    try {
+      await keystore.getKey(id, password, account);
+    } catch (e) {
+      return e;
+    }
+  }
+
+  it("test get key uses account derivation path", async () => {
+    const { CoinType, CoinTypeExt } = globalThis.core;
+    const { keystore, wallet, password } = await importSolanaWallet();
+
+    const defaultAccount = wallet.activeAccounts[0];
+    const phantomAccount = wallet.activeAccounts[1];
+    assert.equal(phantomAccount.address, "CgWJeEWkiYqosy1ba7a3wn9HAQuHyK48xs3LM4SSDc1C");
+    assert.notEqual(defaultAccount.address, phantomAccount.address);
+
+    const defaultKey = await keystore.getKey(wallet.id, password, defaultAccount);
+    assert.equal(CoinTypeExt.deriveAddress(CoinType.solana, defaultKey), defaultAccount.address);
+
+    const phantomKey = await keystore.getKey(wallet.id, password, phantomAccount);
+    assert.equal(CoinTypeExt.deriveAddress(CoinType.solana, phantomKey), phantomAccount.address);
+
+    await keystore.delete(wallet.id, password);
+  }).timeout(10000);
+
+  it("test get key rejects account with mismatched public key", async () => {
+    const { keystore, wallet, password } = await importSolanaWallet();
+    const mismatched = { ...wallet.activeAccounts[1], publicKey: wallet.activeAccounts[0].publicKey };
+
+    assert.equal(await getKeyError(keystore, wallet.id, password, mismatched), KeyStore.Error.InvalidKey);
+
+    await keystore.delete(wallet.id, password);
+  }).timeout(10000);
+
+  it("test get key rejects malformed derivation path", async () => {
+    const { keystore, wallet, password } = await importSolanaWallet();
+    const malformed = { ...wallet.activeAccounts[0], derivationPath: "m/bad" };
+
+    assert.equal(await getKeyError(keystore, wallet.id, password, malformed), KeyStore.Error.AccountNotFound);
+
+    await keystore.delete(wallet.id, password);
+  }).timeout(10000);
 });

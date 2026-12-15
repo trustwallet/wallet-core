@@ -210,10 +210,56 @@ export class Default implements Types.IKeyStore {
   ): Promise<PrivateKey> {
     return this.load(id).then((wallet) => {
       let coin = (this.core.CoinType as any).values["" + account.coin];
-      return this.withStoredKey(wallet, (storedKey) =>
-        orThrow(storedKey.privateKey(coin, Buffer.from(password)), Types.Error.InvalidPassword)
-      );
+      return this.withStoredKey(wallet, (storedKey) => {
+        const key = wallet.type === Types.WalletType.Mnemonic
+          ? this.deriveKey(storedKey, coin, account.derivationPath, password)
+          : orThrow(storedKey.privateKey(coin, Buffer.from(password)), Types.Error.InvalidPassword);
+        if (account.publicKey && !this.hasPublicKey(key, coin, account.publicKey)) {
+          key.delete();
+          throw Types.Error.InvalidKey;
+        }
+        return key;
+      });
     });
+  }
+
+  private deriveKey(storedKey: StoredKey, coin: CoinType, derivationPath: string, password: string): PrivateKey {
+    // Only paths already parsed at load reach native: a parse exception aborts the WASM module.
+    if (!this.hasAccount(storedKey, coin, derivationPath)) {
+      throw Types.Error.AccountNotFound;
+    }
+    const hdWallet = orThrow(storedKey.wallet(Buffer.from(password)), Types.Error.InvalidPassword);
+    try {
+      return orThrow(hdWallet.getKey(coin, derivationPath), Types.Error.InvalidKey);
+    } finally {
+      hdWallet.delete();
+    }
+  }
+
+  private hasAccount(storedKey: StoredKey, coin: CoinType, derivationPath: string): boolean {
+    for (let i = 0; i < storedKey.accountCount(); i++) {
+      const stored = storedKey.account(i);
+      if (stored === null) {
+        continue;
+      }
+      try {
+        if (stored.coin().value === coin.value && stored.derivationPath() === derivationPath) {
+          return true;
+        }
+      } finally {
+        stored.delete();
+      }
+    }
+    return false;
+  }
+
+  private hasPublicKey(key: PrivateKey, coin: CoinType, publicKeyHex: string): boolean {
+    const publicKey = key.getPublicKey(coin);
+    try {
+      return this.core.HexCoding.encode(publicKey.data()) === "0x" + publicKeyHex.replace(/^0x/, "").toLowerCase();
+    } finally {
+      publicKey.delete();
+    }
   }
 
   export(id: string, password: string): Promise<string | Uint8Array> {
