@@ -18,8 +18,12 @@ TWData* _Nonnull TWAnySignerSign(TWData* _Nonnull data, enum TWCoinType coin) {
 TWString *_Nonnull TWAnySignerSignJSON(TWString *_Nonnull json, TWData *_Nonnull key, enum TWCoinType coin) {
     const Data& keyData = *(reinterpret_cast<const Data*>(key));
     const std::string& jsonString = *(reinterpret_cast<const std::string*>(json));
-    auto result = TW::anySignJSON(coin, jsonString, keyData);
-    return TWStringCreateWithUTF8Bytes(result.c_str());
+    try {
+        auto result = TW::anySignJSON(coin, jsonString, keyData);
+        return TWStringCreateWithUTF8Bytes(result.c_str());
+    } catch (...) {
+        return TWStringCreateWithUTF8Bytes("");
+    }
 }
 extern bool TWAnySignerSupportsJSON(enum TWCoinType coin) {
     return TW::supportsJSONSigning(coin);
