@@ -14,27 +14,31 @@ namespace {
 
 const auto gKey = DATA("1111111111111111111111111111111111111111111111111111111111111111");
 
-std::string signJSON(const char* json, TWCoinType coin) {
+bool signsToNull(const char* json, TWCoinType coin) {
     const auto input = STRING(json);
-    const auto result = WRAPS(TWAnySignerSignJSON(input.get(), gKey.get(), coin));
-    return TWStringUTF8Bytes(result.get());
+    auto* result = TWAnySignerSignJSON(input.get(), gKey.get(), coin);
+    if (result == nullptr) {
+        return true;
+    }
+    TWStringDelete(result);
+    return false;
 }
 
 } // namespace
 
-TEST(TWAnySignerSignJSON, MalformedReturnsEmpty) {
+TEST(TWAnySignerSignJSON, MalformedReturnsNull) {
     for (const auto coin : getCoinTypes()) {
         if (!TWAnySignerSupportsJSON(coin)) {
             continue;
         }
-        EXPECT_EQ(signJSON("not json", coin), "") << "coin " << coin;
+        EXPECT_TRUE(signsToNull("not json", coin)) << "coin " << coin;
     }
 }
 
-TEST(TWAnySignerSignJSON, TezosInvalidOperationReturnsEmpty) {
-    EXPECT_EQ(signJSON("{}", TWCoinTypeTezos), "");
+TEST(TWAnySignerSignJSON, TezosInvalidOperationReturnsNull) {
+    EXPECT_TRUE(signsToNull("{}", TWCoinTypeTezos));
 }
 
-TEST(TWAnySignerSignJSON, AlgorandInvalidAddressReturnsEmpty) {
-    EXPECT_EQ(signJSON(R"({"transfer":{"toAddress":"bad","amount":"1"}})", TWCoinTypeAlgorand), "");
+TEST(TWAnySignerSignJSON, AlgorandInvalidAddressReturnsNull) {
+    EXPECT_TRUE(signsToNull(R"({"transfer":{"toAddress":"bad","amount":"1"}})", TWCoinTypeAlgorand));
 }

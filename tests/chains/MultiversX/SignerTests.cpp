@@ -261,6 +261,7 @@ TEST(MultiversXSigner, SignGenericActionJSON) {
 
     auto privateKey = PrivateKey(parse_hex(ALICE_SEED_HEX), TWCurveED25519);
     auto encoded = Signer::signJSON(input, privateKey.bytes);
+    ASSERT_TRUE(encoded.isSuccess());
     nlohmann::json expected = R"(
                                     {
                                      "chainID":"1",
@@ -275,7 +276,7 @@ TEST(MultiversXSigner, SignGenericActionJSON) {
                                      "version":1
                                     })"_json;
 
-    assertJSONEqual(expected, nlohmann::json::parse(encoded));
+    assertJSONEqual(expected, nlohmann::json::parse(encoded.payload()));
 }
 
 TEST(MultiversXSigner, SignWithoutData) {
@@ -334,6 +335,7 @@ TEST(MultiversXSigner, SignJSONWithoutData) {
 
     auto privateKey = PrivateKey(parse_hex(ALICE_SEED_HEX), TWCurveED25519);
     auto encoded = Signer::signJSON(input, privateKey.bytes);
+    ASSERT_TRUE(encoded.isSuccess());
     nlohmann::json expected = R"(
                                     {
                                      "chainID":"1",
@@ -347,7 +349,7 @@ TEST(MultiversXSigner, SignJSONWithoutData) {
                                      "version":1
                                     })"_json;
 
-    assertJSONEqual(expected, nlohmann::json::parse(encoded));
+    assertJSONEqual(expected, nlohmann::json::parse(encoded.payload()));
 }
 
 TEST(MultiversXSigner, SignWithUsernames) {
