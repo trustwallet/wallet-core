@@ -5,14 +5,9 @@
 #pragma once
 
 #include "CoinEntry.h"
-
-#include <google/protobuf/util/json_util.h>
+#include "SignJSON.h"
 
 namespace TW::Rust {
-
-/// The function takes a Protobuf output message `const Output&` and returns `std::string`.
-template<typename Output>
-using SignJSONOutputHandler = std::function<std::string(const Output&)>;
 
 class RustCoinEntry : public CoinEntry {
 public:
@@ -33,31 +28,20 @@ public:
     ~RustCoinEntryWithSignJSON() noexcept override = default;
 
 protected:
-    /// Helper function that can be used by [`Entry::signJSON`] to:
-    /// 1. Deserialize the given `json` as an `Input` object.
-    /// 2. Put the given `key` as `Input::private_key`.
-    /// 3. Serialize the input as bytes and call `Entry::sign`.
-    /// 4. Deserialize the output bytes as an `Output` object.
-    /// 5. Map the output object to a string.
+    /// Helper for [`Entry::signJSON`]: signs the JSON input through `Entry::sign` and maps the output.
     template <typename Input, typename Output>
-    std::string signJSONHelper(TWCoinType coin, const std::string &json, const Data &key,
-                               SignJSONOutputHandler<Output> mapOutput) const {
-        Input input;
-        google::protobuf::util::JsonStringToMessage(json, &input);
-        input.set_private_key(key.data(), key.size());
-
-        auto inputData = data(input.SerializeAsString());
-        Data dataOut;
-        sign(coin, inputData, dataOut);
-
-        if (dataOut.empty()) {
-            return {};
-        }
-
-        Output output;
-        output.ParseFromArray(dataOut.data(), static_cast<int>(dataOut.size()));
-
-        return mapOutput(output);
+    Result<std::string> signJSONHelper(TWCoinType coin, const std::string &json, const Data &key,
+                                       SignJSONOutputHandler<Output> mapOutput) const {
+        const auto signInput = [this, coin](const Input& input) {
+            Data dataOut;
+            sign(coin, data(input.SerializeAsString()), dataOut);
+            Output output;
+            if (dataOut.empty() || !output.ParseFromArray(dataOut.data(), static_cast<int>(dataOut.size()))) {
+                output.set_error(Common::Proto::Error_general);
+            }
+            return output;
+        };
+        return signJSONInput<Input, Output>(json, key, signInput, mapOutput);
     }
 };
 

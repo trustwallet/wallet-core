@@ -8,7 +8,7 @@
 #include "Base64.h"
 #include "../HexCoding.h"
 
-#include <google/protobuf/util/json_util.h>
+#include "SignJSON.h"
 
 namespace TW::Algorand {
 
@@ -26,13 +26,10 @@ Proto::SigningOutput Signer::sign(const Proto::SigningInput& input) {
     return Signer::encodeTransaction(signature, pubkey, input);
 }
 
-std::string Signer::signJSON(const std::string& json, const Data& key) {
-    auto input = Proto::SigningInput();
-    if (!google::protobuf::util::JsonStringToMessage(json, &input).ok()) {
-        return {};
-    }
-    input.set_private_key(key.data(), key.size());
-    return hex(Signer::sign(input).encoded());
+Result<std::string> Signer::signJSON(const std::string& json, const Data& key) {
+    return signJSONInput<Proto::SigningInput, Proto::SigningOutput>(
+        json, key, [](const Proto::SigningInput& input) { return Signer::sign(input); },
+        [](const Proto::SigningOutput& output) { return hex(output.encoded()); });
 }
 
 Data Signer::sign(const PrivateKey& privateKey, const BaseTransaction& transaction) {

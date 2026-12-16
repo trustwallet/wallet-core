@@ -26,10 +26,10 @@ actual object AnySigner {
     actual fun supportsJson(coin: CoinType): Boolean =
         TWAnySignerSupportsJSON(coin.value)
 
-    actual fun signJson(json: String, key: ByteArray, coin: CoinType): String {
+    actual fun signJson(json: String, key: ByteArray, coin: CoinType): String? {
         val jsonString = TWStringCreateWithUTF8Bytes(json)
         val keyData = TWDataCreateWithBytes(key.toUByteArray().toCValues(), key.size.toULong())
-        val result = TWAnySignerSignJSON(jsonString, keyData, coin.value).fromTwString()!!
+        val result = TWAnySignerSignJSON(jsonString, keyData, coin.value).fromTwString()
         TWStringDelete(jsonString)
         TWDataDelete(keyData)
         return result

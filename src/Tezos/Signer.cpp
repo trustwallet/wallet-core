@@ -7,7 +7,7 @@
 #include "../HexCoding.h"
 
 #include <TrustWalletCore/TWCurve.h>
-#include <google/protobuf/util/json_util.h>
+#include "SignJSON.h"
 
 #include <string>
 
@@ -34,14 +34,10 @@ Proto::SigningOutput Signer::sign(const Proto::SigningInput& input) {
     return output;
 }
 
-std::string Signer::signJSON(const std::string& json, const Data& key) {
-    auto input = Proto::SigningInput();
-    if (!google::protobuf::util::JsonStringToMessage(json, &input).ok()) {
-        return {};
-    }
-    input.set_private_key(key.data(), key.size());
-    auto output = Signer::sign(input);
-    return hex(output.encoded());
+Result<std::string> Signer::signJSON(const std::string& json, const Data& key) {
+    return signJSONInput<Proto::SigningInput, Proto::SigningOutput>(
+        json, key, [](const Proto::SigningInput& input) { return Signer::sign(input); },
+        [](const Proto::SigningOutput& output) { return hex(output.encoded()); });
 }
 
 Data Signer::signOperationList(const PrivateKey& privateKey, const OperationList& operationList) {

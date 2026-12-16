@@ -108,13 +108,15 @@ int main() {
 
             auto json = TWStringCreateWithUTF8Bytes(transaction.c_str());
             auto result = TWAnySignerSignJSON(json, secretPrivKey, TWCoinTypeEthereum);
-            auto signedTransaction = string(TWStringUTF8Bytes(result));
+            auto signedTransaction = result != nullptr ? string(TWStringUTF8Bytes(result)) : string();
             cout << "done" << endl;
             cout << "Signed transaction data (to be broadcast to network):  (len " << signedTransaction.length() << ") '" << signedTransaction << "'" << endl;
             // see e.g. https://github.com/flightwallet/decode-eth-tx for checking binary output content
             cout << endl;
             TWStringDelete(json);
-            TWStringDelete(result);
+            if (result != nullptr) {
+                TWStringDelete(result);
+            }
         }
         cout << "Bye!" << endl;
         TWHDWalletDelete(walletImp);

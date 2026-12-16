@@ -8,7 +8,7 @@
 #include "Serialization.h"
 #include "TransactionFactory.h"
 
-#include <google/protobuf/util/json_util.h>
+#include "SignJSON.h"
 
 namespace TW::MultiversX {
 
@@ -22,14 +22,10 @@ Proto::SigningOutput Signer::sign(const Proto::SigningInput& input) {
     return buildSigningOutput(input, signature);
 }
 
-std::string Signer::signJSON(const std::string& json, const Data& key) {
-    auto input = Proto::SigningInput();
-    if (!google::protobuf::util::JsonStringToMessage(json, &input).ok()) {
-        return {};
-    }
-    input.set_private_key(key.data(), key.size());
-    auto output = sign(input);
-    return output.encoded();
+Result<std::string> Signer::signJSON(const std::string& json, const Data& key) {
+    return signJSONInput<Proto::SigningInput, Proto::SigningOutput>(
+        json, key, [](const Proto::SigningInput& input) { return Signer::sign(input); },
+        [](const Proto::SigningOutput& output) { return output.encoded(); });
 }
 
 Data Signer::buildUnsignedTxBytes(const Proto::SigningInput &input) {

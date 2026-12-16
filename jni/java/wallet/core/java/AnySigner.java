@@ -20,6 +20,7 @@ public class AnySigner {
     }
     public static native byte[] nativeSign(byte[] data, int coin);
 
+    /** @return the JSON representation of a SigningOutput, or null if the input cannot be signed. */
     public static native String signJSON(String json, byte[] key, int coin);
 
     /**

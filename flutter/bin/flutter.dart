@@ -120,9 +120,9 @@ void main(List<String> arguments) {
     secretPrivKey,
     TWCoinType.TWCoinTypeEthereum,
   );
-  final signedTransaction = walletCore.TWStringUTF8Bytes(
-    result,
-  ).cast<Utf8>().toDartString();
+  final signedTransaction = result == nullptr
+      ? ""
+      : walletCore.TWStringUTF8Bytes(result).cast<Utf8>().toDartString();
   print("done");
   print(
     "Signed transaction data (to be broadcast to network):  (len ${signedTransaction.length}) '$signedTransaction'",
@@ -130,7 +130,9 @@ void main(List<String> arguments) {
   // see e.g. https://github.com/flightwallet/decode-eth-tx for checking binary output content
   print("");
   walletCore.TWStringDelete(json);
-  walletCore.TWStringDelete(result);
+  if (result != nullptr) {
+    walletCore.TWStringDelete(result);
+  }
 
   print("Bye!");
   walletCore.TWHDWalletDelete(walletImp);

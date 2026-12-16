@@ -67,6 +67,9 @@ jstring JNICALL Java_com_trustwallet_core_AnySigner_signJson(JNIEnv *env, jclass
     TWString *result = TWAnySignerSignJSON(jsonString, keyData, coinValue);
     TWDataDelete(keyData);
     TWStringDelete(jsonString);
+    if (result == NULL) {
+        return NULL;
+    }
     return TWStringJString(result, env);
 }
 

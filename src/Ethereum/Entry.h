@@ -14,7 +14,7 @@ class Entry : public Rust::RustCoinEntryWithSignJSON {
 public:
     bool supportsJSONSigning() const final { return true; }
     bool supportsSigningWithPrivateKey() const final { return true; }
-    std::string signJSON(TWCoinType coin, const std::string& json, const Data& key) const final;
+    Result<std::string> signJSON(TWCoinType coin, const std::string& json, const Data& key) const final;
 };
 
 } // namespace TW::Ethereum

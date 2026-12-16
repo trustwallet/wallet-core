@@ -10,6 +10,7 @@
 #include "Transfer.h"
 
 #include "Data.h"
+#include "Result.h"
 #include "../PrivateKey.h"
 
 namespace TW::Algorand {
@@ -23,7 +24,7 @@ class Signer {
     static Proto::SigningOutput sign(const Proto::SigningInput& input);
 
     /// Signs a json Proto::SigningInput with private key
-    static std::string signJSON(const std::string& json, const Data& key);
+    static Result<std::string> signJSON(const std::string& json, const Data& key);
 
     /// Signs the given transaction.
     static Data sign(const PrivateKey& privateKey, const BaseTransaction& transaction);
