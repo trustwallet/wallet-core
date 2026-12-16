@@ -6,6 +6,7 @@
 
 #include "Address.h"
 #include "Data.h"
+#include "Result.h"
 #include "../PrivateKey.h"
 #include <proto/Nano.pb.h>
 
@@ -16,7 +17,7 @@ public:
     /// Signs a Proto::SigningInput transaction
     static Proto::SigningOutput sign(const Proto::SigningInput& input);
     /// Signs a json Proto::SigningInput with private key
-    static std::string signJSON(const std::string& json, const Data& key);
+    static Result<std::string> signJSON(const std::string& json, const Data& key);
 
 public:
     const PrivateKey privateKey;

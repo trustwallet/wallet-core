@@ -16,7 +16,7 @@ actual object AnySigner {
     actual external fun supportsJson(coin: CoinType): Boolean
 
     @JvmStatic
-    actual external fun signJson(json: String, key: ByteArray, coin: CoinType): String
+    actual external fun signJson(json: String, key: ByteArray, coin: CoinType): String?
 
     @JvmStatic
     actual external fun plan(input: ByteArray, coin: CoinType): ByteArray

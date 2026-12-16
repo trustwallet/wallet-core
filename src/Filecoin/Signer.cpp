@@ -2,7 +2,7 @@
 //
 // Copyright © 2017 Trust Wallet.
 
-#include <google/protobuf/util/json_util.h>
+#include "SignJSON.h"
 
 #include "AddressConverter.h"
 #include "Ethereum/Entry.h"
@@ -51,12 +51,10 @@ Data Signer::sign(const PrivateKey& privateKey, Transaction& transaction) {
     return Data(signature.begin(), signature.end());
 }
 
-std::string Signer::signJSON(const std::string& json, const Data& key) {
-    auto input = Proto::SigningInput();
-    google::protobuf::util::JsonStringToMessage(json, &input);
-    input.set_private_key(key.data(), key.size());
-    auto output = Signer::sign(input);
-    return output.json();
+Result<std::string> Signer::signJSON(const std::string& json, const Data& key) {
+    return signJSONInput<Proto::SigningInput, Proto::SigningOutput>(
+        json, key, [](const Proto::SigningInput& input) { return Signer::sign(input); },
+        [](const Proto::SigningOutput& output) { return output.json(); });
 }
 
 TW::Data Signer::signaturePreimage(const Proto::SigningInput& input) {

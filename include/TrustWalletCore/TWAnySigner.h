@@ -26,8 +26,8 @@ extern TWData *_Nonnull TWAnySignerSign(TWData *_Nonnull input, enum TWCoinType 
 /// \param json JSON representation of a signing input
 /// \param key The private key to sign with.
 /// \param coin The given coin type to sign the transaction for.
-/// \return The JSON representation of a `SigningOutput` proto object.
-extern TWString *_Nonnull TWAnySignerSignJSON(TWString *_Nonnull json, TWData *_Nonnull key, enum TWCoinType coin);
+/// \return The JSON representation of a `SigningOutput` proto object, or null if the input cannot be signed.
+extern TWString *_Nullable TWAnySignerSignJSON(TWString *_Nonnull json, TWData *_Nonnull key, enum TWCoinType coin);
 
 /// Check if AnySigner supports signing JSON representation of signing input.
 ///

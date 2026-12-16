@@ -14,7 +14,7 @@ class Entry : public Rust::RustCoinEntryWithSignJSON {
 public:
     ~Entry() override = default;
     bool supportsJSONSigning() const final { return true; }
-    std::string signJSON(TWCoinType coin, const std::string& json, const Data& key) const final;
+    Result<std::string> signJSON(TWCoinType coin, const std::string& json, const Data& key) const final;
 };
 
 } // namespace TW::Cosmos

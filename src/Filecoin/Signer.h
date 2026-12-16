@@ -7,6 +7,7 @@
 #include "Transaction.h"
 
 #include "Data.h"
+#include "Result.h"
 #include "../Hash.h"
 #include "../PrivateKey.h"
 #include "../proto/Filecoin.pb.h"
@@ -22,7 +23,7 @@ class Signer {
     static Proto::SigningOutput sign(const Proto::SigningInput& input);
 
     /// Signs a json Proto::SigningInput with private key
-    static std::string signJSON(const std::string& json, const Data& key);
+    static Result<std::string> signJSON(const std::string& json, const Data& key);
 
     /// Signs the given transaction.
     static Data sign(const PrivateKey& privateKey, Transaction& transaction);

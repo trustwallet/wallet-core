@@ -125,8 +125,9 @@ TEST(CryptoorgSigner, SignJson) {
     auto privateKey = parse_hex("200e439e39cf1aad465ee3de6166247f914cbc0f823fc2dd48bf16dcd556f39d");
 
     auto outputJson = TW::anySignJSON(TWCoinTypeCryptoOrg, inputJson, privateKey);
+    ASSERT_TRUE(outputJson.isSuccess());
 
-    assertJSONEqual(outputJson, R"(
+    assertJSONEqual(outputJson.payload(), R"(
         {
             "mode": "block",
             "tx": {

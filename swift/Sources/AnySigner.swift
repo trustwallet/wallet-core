@@ -72,14 +72,17 @@ public final class AnySigner {
     /// - json: JSON representation of a SigningInput
     /// - key: The private key data
     /// - coin: CoinType
-    /// - Returns: The JSON representation of a SigningOutput.
-    public static func signJSON(_ json: String, key: Data, coin: CoinType) -> String {
+    /// - Returns: The JSON representation of a SigningOutput, or nil if the input cannot be signed.
+    public static func signJSON(_ json: String, key: Data, coin: CoinType) -> String? {
         let jsonString = TWStringCreateWithNSString(json)
         let keyData = TWDataCreateWithNSData(key)
         defer {
             TWDataDelete(keyData)
         }
-        return TWStringNSString(TWAnySignerSignJSON(jsonString, keyData, TWCoinType(rawValue: coin.rawValue)))
+        guard let result = TWAnySignerSignJSON(jsonString, keyData, TWCoinType(rawValue: coin.rawValue)) else {
+            return nil
+        }
+        return TWStringNSString(result)
     }
 
     /// Plans a transaction (for UTXO chains only).

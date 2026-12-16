@@ -11,6 +11,7 @@
 #include "Data.h"
 #include "PublicKey.h"
 #include "PrivateKey.h"
+#include "Result.h"
 #include "proto/Common.pb.h"
 #include "uint256.h"
 
@@ -64,7 +65,7 @@ public:
         // Not supported unless a coin overrides it (see `supportsSigningWithPrivateKey`).
     }
     // It is optional, Signing JSON input with private key
-    virtual std::string signJSON([[maybe_unused]] TWCoinType coin, [[maybe_unused]] const std::string& json, [[maybe_unused]] const Data& key) const { return ""; }
+    virtual Result<std::string> signJSON([[maybe_unused]] TWCoinType coin, [[maybe_unused]] const std::string& json, [[maybe_unused]] const Data& key) const { return Result<std::string>::failure("JSON signing is not supported"); }
     // Planning, for UTXO chains, in preparation for signing
     // It is optional, only UTXO chains need it, default impl. leaves empty result.
     virtual void plan([[maybe_unused]] TWCoinType coin, [[maybe_unused]] const Data& dataIn, [[maybe_unused]] Data& dataOut) const { }

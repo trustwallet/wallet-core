@@ -5,7 +5,7 @@
 #include "Signer.h"
 #include "../Ethereum/RLP.h"
 #include "../HexCoding.h"
-#include <google/protobuf/util/json_util.h>
+#include "SignJSON.h"
 
 namespace TW::Harmony {
 
@@ -78,11 +78,10 @@ Proto::SigningOutput Signer::sign(const Proto::SigningInput &input) {
     return output;
 }
 
-std::string Signer::signJSON(const std::string& json, const Data& key) {
-    auto input = Proto::SigningInput();
-    google::protobuf::util::JsonStringToMessage(json, &input);
-    input.set_private_key(key.data(), key.size());
-    return hex(Signer::sign(input).encoded());
+Result<std::string> Signer::signJSON(const std::string& json, const Data& key) {
+    return signJSONInput<Proto::SigningInput, Proto::SigningOutput>(
+        json, key, [](const Proto::SigningInput& input) { return Signer::sign(input); },
+        [](const Proto::SigningOutput& output) { return hex(output.encoded()); });
 }
 
 Proto::SigningOutput Signer::signTransaction(const Proto::SigningInput& input) {

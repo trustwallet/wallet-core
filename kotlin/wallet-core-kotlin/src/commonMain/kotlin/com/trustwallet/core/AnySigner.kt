@@ -19,7 +19,7 @@ expect object AnySigner {
 
     fun supportsJson(coin: CoinType): Boolean
 
-    fun signJson(json: String, key: ByteArray, coin: CoinType): String
+    fun signJson(json: String, key: ByteArray, coin: CoinType): String?
 
     fun plan(input: ByteArray, coin: CoinType): ByteArray
 }

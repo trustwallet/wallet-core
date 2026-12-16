@@ -30,6 +30,9 @@ jstring JNICALL Java_wallet_core_java_AnySigner_signJSON(JNIEnv *env, jclass thi
     TWString *result = TWAnySignerSignJSON(jsonString, keyData, coin);
     TWDataDelete(keyData);
     TWStringDelete(jsonString);
+    if (result == NULL) {
+        return NULL;
+    }
     return TWStringJString(result, env);
 }
 

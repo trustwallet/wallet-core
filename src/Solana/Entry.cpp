@@ -13,7 +13,7 @@ using namespace std;
 
 namespace TW::Solana {
 
-string Entry::signJSON(TWCoinType coin, const std::string& json, const Data& key) const {
+Result<std::string> Entry::signJSON(TWCoinType coin, const std::string& json, const Data& key) const {
     return signJSONHelper<Proto::SigningInput, Proto::SigningOutput>(
         coin,
         json,

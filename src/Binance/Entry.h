@@ -13,7 +13,7 @@ namespace TW::Binance {
 class Entry final : public Rust::RustCoinEntryWithSignJSON {
 public:
     bool supportsJSONSigning() const override { return true; }
-    std::string signJSON(TWCoinType coin, const std::string& json, const Data& key) const override;
+    Result<std::string> signJSON(TWCoinType coin, const std::string& json, const Data& key) const override;
 };
 
 } // namespace TW::Binance
