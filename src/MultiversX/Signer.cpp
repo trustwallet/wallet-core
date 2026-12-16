@@ -24,7 +24,9 @@ Proto::SigningOutput Signer::sign(const Proto::SigningInput& input) {
 
 std::string Signer::signJSON(const std::string& json, const Data& key) {
     auto input = Proto::SigningInput();
-    google::protobuf::util::JsonStringToMessage(json, &input);
+    if (!google::protobuf::util::JsonStringToMessage(json, &input).ok()) {
+        return {};
+    }
     input.set_private_key(key.data(), key.size());
     auto output = sign(input);
     return output.encoded();
