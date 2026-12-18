@@ -102,6 +102,14 @@ void RustCoinEntry::sign(TWCoinType coin, const Data& dataIn, Data& dataOut) con
     dataOut = output.toDataOrDefault();
 }
 
+void RustCoinEntry::signWithPrivateKey(TWCoinType coin, const Data& dataIn, const PrivateKey& privateKey, Data& dataOut) const {
+    const Rust::TWDataWrapper input = dataIn;
+    const Rust::TWDataWrapper key = privateKey.bytes;
+    const Rust::TWDataWrapper output = Rust::tw_any_signer_sign_with_private_key(input.get(), static_cast<uint32_t>(coin), key.get());
+
+    dataOut = output.toDataOrDefault();
+}
+
 Data RustCoinEntry::preImageHashes(TWCoinType coin, const Data& txInputData) const {
     Rust::TWDataWrapper input = txInputData;
     Rust::TWDataWrapper output = Rust::tw_transaction_compiler_pre_image_hashes(static_cast<uint32_t>(coin), input.get());

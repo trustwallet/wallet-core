@@ -32,8 +32,10 @@ struct TransactionBuilder {
         // if not set, always use latest consensus branch id
         if (plan.branchId.empty()) {
             std::copy(BlossomBranchID.begin(), BlossomBranchID.end(), tx.branchId.begin());
-        } else {
+        } else if (plan.branchId.size() == tx.branchId.size()) {
             std::copy(plan.branchId.begin(), plan.branchId.end(), tx.branchId.begin());
+        } else {
+            return Result<Transaction, Common::Proto::SigningError>::failure(Common::Proto::Error_invalid_params);
         }
         return Result<Transaction, Common::Proto::SigningError>(tx);
     }

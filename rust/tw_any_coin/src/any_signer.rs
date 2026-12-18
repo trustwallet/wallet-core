@@ -18,6 +18,18 @@ impl AnySigner {
         entry.sign(&ctx, input).map_err(SigningError::from)
     }
 
+    /// Signs a transaction specified by the signing input, which carries no private key, and coin
+    /// type with `private_key`.
+    #[inline]
+    pub fn sign_with_private_key(
+        input: &[u8],
+        coin: CoinType,
+        private_key: &[u8],
+    ) -> SigningResult<Data> {
+        let (ctx, entry) = coin_dispatcher(coin)?;
+        entry.sign_with_private_key(&ctx, input, private_key)
+    }
+
     /// Planning, for UTXO chains, in preparation for signing
     /// It is optional, only UTXO chains need it, default impl. leaves empty result.
     #[inline]

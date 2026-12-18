@@ -75,6 +75,15 @@ impl CoinEntry for EthereumEntry {
     }
 
     #[inline]
+    fn set_private_key<'a>(
+        &self,
+        input: &mut Self::SigningInput<'a>,
+        private_key: &'a [u8],
+    ) -> SigningResult<()> {
+        Signer::<StandardEvmContext>::set_private_key(input, private_key)
+    }
+
+    #[inline]
     fn preimage_hashes(
         &self,
         _coin: &dyn CoinContext,

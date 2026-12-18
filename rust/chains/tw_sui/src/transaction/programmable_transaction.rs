@@ -75,9 +75,10 @@ impl ProgrammableTransactionBuilder {
         self.pay_impl(recipients, amounts, Argument::GasCoin)
     }
 
-    pub fn pay_all_sui(&mut self, recipient: SuiAddress) {
-        let rec_arg = self.pure(recipient).unwrap();
+    pub fn pay_all_sui(&mut self, recipient: SuiAddress) -> SigningResult<()> {
+        let rec_arg = self.pure(recipient)?;
         self.command(Command::TransferObjects(vec![Argument::GasCoin], rec_arg));
+        Ok(())
     }
 
     pub fn transfer_object(
@@ -85,14 +86,13 @@ impl ProgrammableTransactionBuilder {
         recipient: SuiAddress,
         object_ref: ObjectRef,
     ) -> SigningResult<()> {
-        let rec_arg = self.pure(recipient).unwrap();
+        let rec_arg = self.pure(recipient)?;
         let obj_arg = self.obj(ObjectArg::ImmOrOwnedObject(object_ref));
         self.commands
             .push(Command::TransferObjects(vec![obj_arg?], rec_arg));
         Ok(())
     }
 
-    /// Will fail to generate if given an empty ObjVec
     pub fn move_call(
         &mut self,
         package: ObjectID,
@@ -390,6 +390,10 @@ impl ProgrammableTransactionBuilder {
         if amounts.is_empty() {
             return Ok(());
         }
+        if amounts.len() > u16::MAX as usize {
+            return SigningError::err(SigningErrorType::Error_invalid_params)
+                .context("PaySui: too many recipients/amounts, exceeds u16 argument index limit");
+        }
 
         // collect recipients in the case where they are non-unique in order
         // to minimize the number of transfers that must be performed
@@ -405,10 +409,10 @@ impl ProgrammableTransactionBuilder {
                 .context("self.command should always give an Argument::Result");
         };
         for (recipient, split_secondaries) in recipient_map {
-            let rec_arg = self.pure(recipient).unwrap();
+            let rec_arg = self.pure(recipient)?;
             let coins = split_secondaries
                 .into_iter()
-                .map(|j| Argument::NestedResult(split_primary, j as u16))
+                .map(|j| Argument::NestedResult(split_primary, j as u16)) // safe: j < amounts.len() <= u16::MAX
                 .collect();
             self.command(Command::TransferObjects(coins, rec_arg));
         }

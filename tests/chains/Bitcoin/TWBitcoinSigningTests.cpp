@@ -369,6 +369,50 @@ TEST(BitcoinSigning, SignMaxAmount) {
     EXPECT_EQ(output0.value(), amountWithoutFee);
 }
 
+// A caller-supplied plan with a negative amount, change or fee must be rejected, not signed.
+TEST(BitcoinSigning, SignRejectsNegativePlanValues) {
+    const auto privateKey = parse_hex("4646464646464646464646464646464646464646464646464646464646464646");
+    const auto revUtxoHash0 =
+        parse_hex("07c42b969286be06fae38528c85f0a1ce508d4df837eb5ac4cf5f2a7a9d65fa8");
+    const auto utxoScript0 = parse_hex("0014bd92088bb7e82d611a9b94fbb74a0908152b784f");
+
+    Proto::SigningInput signingInput;
+    signingInput.set_coin_type(TWCoinTypeBitcoin);
+    signingInput.set_hash_type(TWBitcoinSigHashTypeAll);
+    signingInput.set_amount(10'000'000);
+    signingInput.set_byte_fee(1);
+    signingInput.set_to_address("bc1q2dsdlq3343vk29runkgv4yc292hmq53jedfjmp");
+    signingInput.set_change_address("bc1qhkfq3zahaqkkzx5mjnamwjsfpq2jk7z00ppggv");
+    *signingInput.add_private_key() = std::string(privateKey.begin(), privateKey.end());
+
+    auto utxo = signingInput.add_utxo();
+    utxo->set_script(utxoScript0.data(), utxoScript0.size());
+    utxo->set_amount(10'189'534);
+    utxo->mutable_out_point()->set_hash(std::string(revUtxoHash0.begin(), revUtxoHash0.end()));
+    utxo->mutable_out_point()->set_index(0);
+    utxo->mutable_out_point()->set_sequence(UINT32_MAX);
+
+    Proto::TransactionPlan validPlan;
+    ANY_PLAN(signingInput, validPlan, TWCoinTypeBitcoin);
+    ASSERT_EQ(validPlan.error(), Common::Proto::OK);
+
+    const std::vector<std::function<void(Proto::TransactionPlan&)>> corruptions = {
+        [](auto& plan) { plan.set_amount(-1); },
+        [](auto& plan) { plan.set_change(-1); },
+        [](auto& plan) { plan.set_fee(-1); },
+    };
+    for (size_t i = 0; i < corruptions.size(); ++i) {
+        auto plan = validPlan;
+        corruptions[i](plan);
+        *signingInput.mutable_plan() = plan;
+
+        Proto::SigningOutput output;
+        ANY_SIGN(signingInput, TWCoinTypeBitcoin);
+        EXPECT_EQ(output.error(), Common::Proto::Error_invalid_params) << "case " << i;
+        EXPECT_TRUE(output.encoded().empty()) << "case " << i;
+    }
+}
+
 // Tests the BitcoinV2 API through the legacy `SigningInput`.
 TEST(BitcoinSigning, SignBRC20TransferCommitV2) {
     auto privateKey = parse_hex("e253373989199da27c48680e3a3fc0f648d50f9a727ef17a7fe6a4dc3b159129");
@@ -699,6 +743,44 @@ TEST(BitcoinSigning, SignDepositBtcToZetaChain) {
     ANY_SIGN(signingInput, TWCoinTypeBitcoin);
     // The result has to be the same as signing without transaction planning.
     EXPECT_EQ(hex(output.encoded()), expectedTx);
+}
+
+TEST(BitcoinSigning, SignOpReturnIndexOutOfRange) {
+    const auto myPrivateKey = PrivateKey(parse_hex("428d66be0b5a620f126a00fa67637222ce3dc9badfe5c605189520760810cfac"), TWCurveSECP256k1);
+    auto myPublicKey = myPrivateKey.getPublicKey(TWPublicKeyTypeSECP256k1);
+    auto utxoPubkeyHash = Hash::ripemd(Hash::sha256(myPublicKey.bytes));
+    auto redeemScript = Script::buildPayToWitnessPublicKeyHash(utxoPubkeyHash);
+    const auto opReturnData = parse_hex("a8491D40d4F71A752cA41DA0516AEd80c33a1B56");
+    auto utxoHash0 = parse_hex("17a6adb5db1e33c87467a58aa31cddbb3800052315015cf3cf1c2b0119310e20");
+    std::reverse(utxoHash0.begin(), utxoHash0.end());
+
+    Proto::SigningInput signingInput;
+    signingInput.set_coin_type(TWCoinTypeBitcoin);
+    signingInput.set_hash_type(TWBitcoinSigHashTypeAll);
+    signingInput.set_byte_fee(15);
+    signingInput.set_amount(10000);
+    signingInput.set_to_address("bc1qm24wp577nk8aacckv8np465z3dvmu7ry45el6y");
+    signingInput.set_change_address("bc1q2sphzvc2uqmxqte2w9dd4gzy4sy9vvfv0me9ke");
+    signingInput.set_fixed_dust_threshold(546);
+    signingInput.set_output_op_return(opReturnData.data(), opReturnData.size());
+    // Past the end of the outputs: must be clamped, not written out of bounds.
+    signingInput.mutable_output_op_return_index()->set_index(10);
+    signingInput.add_private_key(myPrivateKey.bytes.data(), myPrivateKey.bytes.size());
+
+    auto utxo0 = signingInput.add_utxo();
+    utxo0->set_script(redeemScript.bytes.data(), redeemScript.bytes.size());
+    utxo0->set_amount(20000);
+    utxo0->mutable_out_point()->set_hash(std::string(utxoHash0.begin(), utxoHash0.end()));
+    utxo0->mutable_out_point()->set_index(0);
+    utxo0->mutable_out_point()->set_sequence(UINT32_MAX);
+
+    Proto::SigningOutput output;
+    ANY_SIGN(signingInput, TWCoinTypeBitcoin);
+    EXPECT_EQ(output.error(), Common::Proto::SigningError::OK);
+    ASSERT_EQ(output.transaction().outputs_size(), 3);
+    EXPECT_EQ(output.transaction().outputs(0).value(), 10000);
+    // OP_RETURN is appended last.
+    EXPECT_EQ(output.transaction().outputs(2).value(), 0);
 }
 
 TEST(BitcoinSigning, SignInvalidOutPointHash) {

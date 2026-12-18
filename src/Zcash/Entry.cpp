@@ -6,6 +6,7 @@
 
 #include "Bitcoin/Address.h"
 #include "Signer.h"
+#include "../Bitcoin/Signer.h"
 #include "TAddress.h"
 #include "TexAddress.h"
 
@@ -43,6 +44,10 @@ Data Entry::addressToData(TWCoinType coin, const std::string& address) const {
 
 void Entry::sign([[maybe_unused]] TWCoinType coin, const TW::Data& dataIn, TW::Data& dataOut) const {
     signTemplate<Signer, Bitcoin::Proto::SigningInput, Bitcoin::Proto::SigningOutput>(dataIn, dataOut);
+}
+
+void Entry::signWithPrivateKey(TWCoinType coin, const Data& dataIn, const PrivateKey& privateKey, Data& dataOut) const {
+    Bitcoin::Signer::signWithPrivateKey<Bitcoin::Proto::SigningOutput>(coin, dataIn, privateKey, dataOut);
 }
 
 void Entry::plan([[maybe_unused]] TWCoinType coin, const TW::Data& dataIn, TW::Data& dataOut) const {

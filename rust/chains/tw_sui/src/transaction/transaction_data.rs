@@ -143,14 +143,16 @@ impl TransactionData {
         gas_payment: ObjectRef,
         gas_budget: u64,
         gas_price: u64,
-    ) -> Self {
+    ) -> SigningResult<Self> {
         coins.insert(0, gas_payment);
         let pt = {
             let mut builder = ProgrammableTransactionBuilder::default();
-            builder.pay_all_sui(recipient);
+            builder.pay_all_sui(recipient)?;
             builder.finish()
         };
-        Self::new_programmable(sender, coins, pt, gas_budget, gas_price)
+        Ok(Self::new_programmable(
+            sender, coins, pt, gas_budget, gas_price,
+        ))
     }
 
     #[allow(clippy::too_many_arguments)]

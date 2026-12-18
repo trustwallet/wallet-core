@@ -5,6 +5,7 @@
 use crate::ffi::c_byte_array_ref::CByteArrayRef;
 use crate::ffi::RawPtrTrait;
 use std::ffi::{c_char, CStr, CString};
+use zeroize::Zeroize;
 
 /// Defines a resizable string.
 ///
@@ -35,8 +36,8 @@ impl TWString {
     }
 
     /// Converts `TWString` into `String` without additional allocation.
-    pub fn into_string(self) -> Option<String> {
-        self.0.into_string().ok()
+    pub fn into_string(mut self) -> Option<String> {
+        std::mem::take(&mut self.0).into_string().ok()
     }
 
     /// Returns a string slice.
@@ -53,6 +54,14 @@ impl TWString {
 impl From<String> for TWString {
     fn from(s: String) -> Self {
         TWString(CString::new(s).expect("CString::new(String) should never fail"))
+    }
+}
+
+/// A `TWString` may hold a secret passed across the FFI (e.g. a hex-encoded private key), so its
+/// bytes are wiped when it is dropped.
+impl Drop for TWString {
+    fn drop(&mut self) {
+        std::mem::take(&mut self.0).into_bytes_with_nul().zeroize();
     }
 }
 

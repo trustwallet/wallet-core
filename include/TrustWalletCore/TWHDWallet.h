@@ -20,6 +20,9 @@
 TW_EXTERN_C_BEGIN
 
 /// Hierarchical Deterministic (HD) Wallet
+///
+/// \note Cardano keys cannot be derived from a wallet with a non-empty BIP39 passphrase (derivation is refused,
+/// i.e. null is returned), because Cardano (Icarus) derivation does not use the passphrase.
 TW_EXPORT_CLASS
 struct TWHDWallet;
 

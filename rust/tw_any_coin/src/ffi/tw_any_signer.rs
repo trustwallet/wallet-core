@@ -25,6 +25,29 @@ pub unsafe extern "C" fn tw_any_signer_sign(input: *const TWData, coin: u32) -> 
         .unwrap_or_else(|_| std::ptr::null_mut())
 }
 
+/// Signs a transaction specified by the signing input and coin type with `private_key`. The signing
+/// input must not carry a private key of its own.
+///
+/// \param input The serialized data of a signing input (e.g. TW.Ethereum.Proto.SigningInput).
+/// \param coin The given coin type to sign the transaction for.
+/// \param private_key The private key that signs the transaction.
+/// \return The serialized data of a `SigningOutput` proto object, or null if the coin does not
+/// support it, the input does not parse or the input carries a private key.
+#[no_mangle]
+pub unsafe extern "C" fn tw_any_signer_sign_with_private_key(
+    input: *const TWData,
+    coin: u32,
+    private_key: *const TWData,
+) -> *mut TWData {
+    let input = try_or_else!(TWData::from_ptr_as_ref(input), std::ptr::null_mut);
+    let coin = try_or_else!(CoinType::try_from(coin), std::ptr::null_mut);
+    let private_key = try_or_else!(TWData::from_ptr_as_ref(private_key), std::ptr::null_mut);
+
+    AnySigner::sign_with_private_key(input.as_slice(), coin, private_key.as_slice())
+        .map(|output| TWData::from(output).into_ptr())
+        .unwrap_or_else(|_| std::ptr::null_mut())
+}
+
 /// Plans a transaction (for UTXO chains only).
 ///
 /// \param input The serialized data of a signing input

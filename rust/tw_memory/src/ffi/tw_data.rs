@@ -5,6 +5,7 @@
 use crate::ffi::c_byte_array_ref::CByteArrayRef;
 use crate::ffi::RawPtrTrait;
 use crate::Data;
+use zeroize::Zeroize;
 
 /// Defines a resizable block of data.
 ///
@@ -25,8 +26,8 @@ impl TWData {
     }
 
     /// Converts `TWData` into `Data` without additional allocation.
-    pub fn into_vec(self) -> Data {
-        self.0
+    pub fn into_vec(mut self) -> Data {
+        std::mem::take(&mut self.0)
     }
 
     /// Copies underlying data.
@@ -53,6 +54,14 @@ impl TWData {
 impl From<Data> for TWData {
     fn from(data: Data) -> Self {
         TWData(data)
+    }
+}
+
+/// A `TWData` may hold a secret passed across the FFI (e.g. a private key or a signing input that
+/// carries one), so its bytes are wiped when it is dropped.
+impl Drop for TWData {
+    fn drop(&mut self) {
+        self.0.zeroize();
     }
 }
 

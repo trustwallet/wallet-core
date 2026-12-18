@@ -14,6 +14,9 @@ JNIEXPORT
 jbyteArray JNICALL Java_com_trustwallet_core_AnySigner_sign(JNIEnv *env, jclass thisClass, jbyteArray input, jobject coin);
 
 JNIEXPORT
+jbyteArray JNICALL Java_com_trustwallet_core_AnySigner_signWithPrivateKey(JNIEnv *env, jclass thisClass, jbyteArray input, jobject coin, jobject key);
+
+JNIEXPORT
 jboolean JNICALL Java_com_trustwallet_core_AnySigner_supportsJson(JNIEnv *env, jclass thisClass, jobject coin);
 
 JNIEXPORT

@@ -100,6 +100,9 @@ int Signer::isCanonical([[maybe_unused]] uint8_t by, uint8_t sig[64]) {
 Transaction Signer::buildTx(const Proto::SigningInput& input) const {
     // create an asset object
     auto assetData = input.asset();
+    if (assetData.decimals() > 18) {
+        throw std::invalid_argument("EOS asset decimals must be in range 0..=18");
+    }
     auto asset =
         Asset(assetData.amount(), static_cast<uint8_t>(assetData.decimals()), assetData.symbol());
 
@@ -108,6 +111,10 @@ Transaction Signer::buildTx(const Proto::SigningInput& input) const {
         TransferAction(input.currency(), input.sender(), input.recipient(), asset, input.memo());
 
     // create a Transaction and add the transfer action
+    // The caller must take reference_block_id and reference_block_time from a recent block of the
+    // target chain. Only the id length (32 bytes) is checked here; the chain rejects a transaction
+    // whose reference block is unknown or too old (TaPoS), or that has expired.
+    // If `expiration` is not set, it defaults to reference_block_time + 3600 seconds.
     auto tx =
         Transaction(Data(input.reference_block_id().begin(), input.reference_block_id().end()),
                     input.reference_block_time());

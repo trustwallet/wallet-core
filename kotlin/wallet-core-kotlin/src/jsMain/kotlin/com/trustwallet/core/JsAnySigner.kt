@@ -9,6 +9,7 @@ package com.trustwallet.core
 external class JsAnySigner {
     companion object {
         fun sign(data: UInt8Array, coin: JsCoinType): UInt8Array
+        fun signWithPrivateKey(data: UInt8Array, coin: JsCoinType, key: JsPrivateKey): UInt8Array?
         fun plan(data: UInt8Array, coin: JsCoinType): UInt8Array
         fun supportsJSON(coin: JsCoinType): Boolean
     }

@@ -330,6 +330,18 @@ bool TW::supportsJSONSigning(TWCoinType coinType) {
     return dispatcher->supportsJSONSigning();
 }
 
+bool TW::supportsSigningWithPrivateKey(TWCoinType coinType) {
+    const auto* dispatcher = coinDispatcher(coinType);
+    assert(dispatcher != nullptr);
+    return dispatcher->supportsSigningWithPrivateKey();
+}
+
+void TW::anyCoinSignWithPrivateKey(TWCoinType coinType, const Data& dataIn, const PrivateKey& privateKey, Data& dataOut) {
+    const auto* dispatcher = coinDispatcher(coinType);
+    assert(dispatcher != nullptr);
+    dispatcher->signWithPrivateKey(coinType, dataIn, privateKey, dataOut);
+}
+
 void TW::anyCoinPlan(TWCoinType coinType, const Data& dataIn, Data& dataOut) {
     auto* dispatcher = coinDispatcher(coinType);
     assert(dispatcher != nullptr);

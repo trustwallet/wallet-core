@@ -42,6 +42,25 @@ public final class AnySigner {
         return TWDataNSData(TWAnySignerSign(inputData, TWCoinType(rawValue: coin.rawValue)))
     }
 
+    /// Signs a transaction with `key`, so the key bytes never have to be copied into the SigningInput.
+    ///
+    /// - Parameters:
+    /// - data: The serialized data of a SigningInput that carries no private key
+    /// - coin: CoinType
+    /// - key: The private key that signs the transaction
+    /// - Returns: The serialized data of a SigningOutput, whose own error field must be checked as for
+    ///   `nativeSign`, or nil if the coin is not supported, the input does not parse or it carries a key
+    public static func nativeSignWithPrivateKey(data: Data, coin: CoinType, key: PrivateKey) -> Data? {
+        let inputData = TWDataCreateWithNSData(data)
+        defer {
+            TWDataDelete(inputData)
+        }
+        guard let outputData = TWAnySignerSignWithPrivateKey(inputData, TWCoinType(rawValue: coin.rawValue), key.rawValue) else {
+            return nil
+        }
+        return TWDataNSData(outputData)
+    }
+
     /// Check if AnySigner supports signing JSON representation of SigningInput for a given coin.
     public static func supportsJSON(coin: CoinType) -> Bool {
         return TWAnySignerSupportsJSON(TWCoinType(rawValue: coin.rawValue))

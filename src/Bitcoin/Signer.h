@@ -37,6 +37,22 @@ class Signer {
     /// Signs a Proto::SigningInput transaction via BitcoinV2 protocol.
     static Proto::SigningOutput signAsV2(const Proto::SigningInput& input) noexcept;
 
+    /// Signs `signing_v2` of `dataIn`, a `Proto::SigningInput` for `coin` that carries no private key,
+    /// with `privateKey` via BitcoinV2 protocol. Returns nothing if the input does not parse, has no
+    /// `signing_v2`, names another coin or carries a private key.
+    static std::optional<BitcoinV2::Proto::SigningOutput> signAsV2WithPrivateKey(TWCoinType coin, const Data& dataIn, const PrivateKey& privateKey);
+
+    /// `signAsV2WithPrivateKey` with the result set as `signing_result_v2` of the chain's own `Output`,
+    /// for `CoinEntry::signWithPrivateKey`.
+    template <typename Output>
+    static void signWithPrivateKey(TWCoinType coin, const Data& dataIn, const PrivateKey& privateKey, Data& dataOut) {
+        if (const auto outputV2 = signAsV2WithPrivateKey(coin, dataIn, privateKey)) {
+            Output output;
+            *output.mutable_signing_result_v2() = *outputV2;
+            dataOut = data(output.SerializeAsString());
+        }
+    }
+
     /// Collects pre-image hashes to be signed via BitcoinV2 protocol.
     static Proto::PreSigningOutput preImageHashesAsV2(const Proto::SigningInput& input) noexcept;
 
